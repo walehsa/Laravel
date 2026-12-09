@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Http\Requests\ProductForm;
 use App\Listeners\ProductTranslations;
 use Barryvdh\Debugbar\Facades\Debugbar;
 use Illuminate\Support\Facades\Artisan;
@@ -9,6 +10,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\ParallelTesting;
 use Illuminate\Support\Facades\Request;
 use Illuminate\Support\ServiceProvider;
+use Webkul\Admin\Http\Requests\ProductForm as AdminProductForm;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -44,6 +46,8 @@ class AppServiceProvider extends ServiceProvider
         $this->registerProductPageExtras();
 
         $this->registerProductTranslations();
+
+        $this->app->bind(AdminProductForm::class, ProductForm::class);
     }
 
     /**
