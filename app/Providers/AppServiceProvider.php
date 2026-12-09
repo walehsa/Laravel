@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use Barryvdh\Debugbar\Facades\Debugbar;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\ParallelTesting;
 use Illuminate\Support\Facades\Request;
 use Illuminate\Support\ServiceProvider;
@@ -37,6 +38,18 @@ class AppServiceProvider extends ServiceProvider
     {
         ParallelTesting::setUpTestDatabase(function (string $database, int $token) {
             Artisan::call('db:seed');
+        });
+
+        $this->registerProductPageExtras();
+    }
+
+    /**
+     * Render the characteristics table and the YouTube video after the product description.
+     */
+    protected function registerProductPageExtras(): void
+    {
+        Event::listen('bagisto.shop.products.view.description.after', function ($viewRenderEventManager) {
+            $viewRenderEventManager->addTemplate('shop-extras.product-extras');
         });
     }
 }
