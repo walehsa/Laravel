@@ -1,2 +1,9 @@
 *
 !.gitignore
+!default/
+!default/views/
+!default/views/components/
+!default/views/components/layouts/
+!default/views/components/layouts/header/
+!default/views/components/layouts/header/desktop/
+!default/views/components/layouts/header/desktop/bottom.blade.php
