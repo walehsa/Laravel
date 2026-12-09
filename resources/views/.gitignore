@@ -2,3 +2,5 @@
 !.gitignore
 !shop-extras/
 !shop-extras/*
+!admin-extras/
+!admin-extras/*

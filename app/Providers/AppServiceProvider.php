@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Listeners\ProductTranslations;
 use Barryvdh\Debugbar\Facades\Debugbar;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Event;
@@ -41,6 +42,8 @@ class AppServiceProvider extends ServiceProvider
         });
 
         $this->registerProductPageExtras();
+
+        $this->registerProductTranslations();
     }
 
     /**
@@ -51,5 +54,17 @@ class AppServiceProvider extends ServiceProvider
         Event::listen('bagisto.shop.products.view.description.after', function ($viewRenderEventManager) {
             $viewRenderEventManager->addTemplate('shop-extras.product-extras');
         });
+    }
+
+    /**
+     * Show the other language fields on the admin product form and save them with the product.
+     */
+    protected function registerProductTranslations(): void
+    {
+        Event::listen('bagisto.admin.catalog.product.edit.form.general.after', function ($viewRenderEventManager) {
+            $viewRenderEventManager->addTemplate('admin-extras.product-translations');
+        });
+
+        Event::listen('catalog.product.update.before', [ProductTranslations::class, 'beforeUpdate']);
     }
 }
