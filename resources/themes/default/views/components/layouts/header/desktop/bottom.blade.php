@@ -363,7 +363,8 @@
         .aq-catalog-close{margin-left:auto}
         .aq-catalog-item{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:13px 20px;border:0;background:none;text-align:left;font-size:16px;color:#444;cursor:pointer}
         .aq-catalog-item:hover{background:#f6f6f6;color:#ff6a00}
-        .aq-catalog-arrow{flex:none;color:#888}`;
+        .aq-catalog-arrow{flex:none;color:#888}
+        img[class*="after:pb-"]{display:block;width:100%;height:auto;aspect-ratio:1/1;object-fit:contain;background:#fff}`;
 
         document.head.appendChild(aqStyle);
     </script>
