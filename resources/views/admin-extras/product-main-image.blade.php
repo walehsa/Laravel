@@ -41,7 +41,11 @@
 
         window.aqMainImageWatcher = true;
 
+        let observer = null;
+        let timer = null;
+
         const mark = () => {
+            observer.disconnect();
             const items = [...document.querySelectorAll('.group.relative.grid')]
                 .filter((item) => item.querySelector(':scope > img'));
 
@@ -53,6 +57,8 @@
             if (! items.length) {
                 if (preview) { preview.style.display = 'none'; }
                 if (empty) { empty.style.display = ''; }
+
+                observe();
 
                 return;
             }
@@ -75,9 +81,16 @@
             }
 
             if (empty) { empty.style.display = 'none'; }
+
+            observe();
         };
 
-        new MutationObserver(mark).observe(document.body, { childList: true, subtree: true });
+        const observe = () => observer.observe(document.body, { childList: true, subtree: true });
+
+        observer = new MutationObserver(() => {
+            clearTimeout(timer);
+            timer = setTimeout(mark, 300);
+        });
 
         mark();
     })();

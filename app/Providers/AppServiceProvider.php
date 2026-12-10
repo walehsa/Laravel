@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Http\Requests\ProductForm;
 use App\Listeners\ProductTranslations;
+use App\Listeners\ProductUrlKey;
 use Barryvdh\Debugbar\Facades\Debugbar;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Event;
@@ -78,5 +79,9 @@ class AppServiceProvider extends ServiceProvider
         });
 
         Event::listen('catalog.product.update.before', [ProductTranslations::class, 'beforeUpdate']);
+
+        Event::listen('catalog.product.update.after', [ProductUrlKey::class, 'afterSave']);
+
+        Event::listen('catalog.product.create.after', [ProductUrlKey::class, 'afterSave']);
     }
 }
