@@ -56,6 +56,7 @@ class CalculatorController extends Controller
                 }
 
                 $items[] = [
+                    'id' => (int) $row->product_id,
                     'name' => $row->name,
                     'amount' => $amount,
                     'price' => (float) $row->price,

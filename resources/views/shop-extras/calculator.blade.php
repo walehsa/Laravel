@@ -82,7 +82,16 @@
                 </div>
             </div>
 
-            <div id="c-result"></div>
+            <div id="c-result">
+                <div id="c-cards"></div>
+
+                <div id="c-footer" style="display:none;position:sticky;bottom:12px;border:1px solid #0a78a8;border-radius:12px;padding:14px 18px;background:#fff;box-shadow:0 6px 18px rgba(0,0,0,.12)">
+                    <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between">
+                        <div><span style="color:#6b7280">{{ $t('Разом', 'Итого') }}:</span> <b id="c-sum" style="font-size:22px">0 ₴</b><div id="c-hint" style="font-size:12px;color:#b91c1c"></div></div>
+                        <button type="button" id="c-add" style="padding:11px 22px;border-radius:8px;background:#0a78a8;color:#fff;font-weight:700;border:0;cursor:pointer">{{ $t('Додати вибране в кошик', 'Добавить выбранное в корзину') }}</button>
+                    </div>
+                </div>
+            </div>
         </div>
 
         <p style="margin-top:22px;font-size:13px;color:#6b7280;max-width:820px">
@@ -96,50 +105,82 @@
 
     <script>
         (() => {
+            if (window.aqCalc) {
+                return;
+            }
+
+            window.aqCalc = true;
+
             const data = @json($payload);
             const ru = @json($ru);
+            const cartUrl = @json(route('shop.api.checkout.cart.store'));
+            const cartPage = @json(route('shop.checkout.cart.index'));
             const $ = (id) => document.getElementById(id);
-            const txt = {
+            const T = {
                 monthNeed: ru ? 'Нужно на месяц' : 'Потрібно на місяць',
-                buy: ru ? 'Купить' : 'Купити',
                 enough: ru ? 'хватит примерно на' : 'вистачить приблизно на',
                 months: ru ? 'мес.' : 'міс.',
-                pcs: ru ? 'шт.' : 'шт.',
                 empty: ru ? 'Введите размеры бассейна.' : 'Введіть розміри басейну.',
-                kg: ru ? 'кг' : 'кг',
-                l: ru ? 'л' : 'л',
+                pack: ru ? 'Фасовка' : 'Фасування',
+                qty: ru ? 'Кол-во' : 'Кількість',
+                total: ru ? 'Итого' : 'Разом',
+                add: ru ? 'Добавить выбранное в корзину' : 'Додати вибране в кошик',
+                none: ru ? 'Отметьте нужные препараты галочками' : 'Позначте потрібні препарати галочками',
+                adding: ru ? 'Добавляем…' : 'Додаємо…',
+                fail: ru ? 'Не удалось добавить в корзину' : 'Не вдалося додати в кошик',
+                kg: 'кг',
+                l: 'л',
             };
 
+            const state = {};
             const fmt = (n) => (Math.round(n * 100) / 100).toString().replace('.', ',');
             const money = (n) => Math.round(n).toLocaleString('uk-UA') + ' ₴';
+            const num = (id) => parseFloat(String($(id).value).replace(',', '.')) || 0;
 
             const volume = () => {
                 const shape = $('c-shape').value;
-                const length = parseFloat($('c-length').value) || 0;
-                const width = parseFloat($('c-width').value) || 0;
-                const depth = parseFloat($('c-depth').value) || 0;
+                const length = num('c-length');
+                const width = num('c-width');
+                const depth = num('c-depth');
 
                 if (shape === 'round') {
                     return Math.PI / 4 * length * length * depth;
                 }
 
-                if (shape === 'oval') {
-                    return Math.PI / 4 * length * width * depth;
-                }
-
-                return length * width * depth;
+                return shape === 'oval' ? Math.PI / 4 * length * width * depth : length * width * depth;
             };
 
-            const pickPack = (packs, need) => {
-                const enough = packs.find((p) => p.amount >= need);
+            const recommend = (packs, need) => {
+                let best = null;
 
-                if (enough) {
-                    return { pack: enough, qty: 1 };
-                }
+                packs.forEach((pack, index) => {
+                    const qty = Math.max(1, Math.ceil(need / pack.amount - 0.0001));
+                    const cost = qty * pack.price;
 
-                const biggest = packs[packs.length - 1];
+                    if (! best || cost < best.cost) {
+                        best = { index, qty, cost };
+                    }
+                });
 
-                return { pack: biggest, qty: Math.ceil(need / biggest.amount) };
+                return best;
+            };
+            const summary = () => {
+                let sum = 0;
+                let count = 0;
+
+                Object.keys(data).forEach((key) => {
+                    const st = state[key];
+
+                    if (st && st.checked) {
+                        sum += data[key].packs[st.index].price * st.qty;
+                        count++;
+                    }
+                });
+
+                $('c-sum').textContent = money(sum);
+                $('c-add').disabled = count === 0;
+                $('c-add').style.opacity = count === 0 ? '.5' : '1';
+                $('c-hint').textContent = count === 0 ? T.none : '';
             };
 
             const render = () => {
@@ -153,44 +194,156 @@
                 $('c-volume').textContent = fmt(v);
 
                 if (v <= 0) {
-                    $('c-result').innerHTML = '<p style="color:#6b7280">' + txt.empty + '</p>';
+                    $('c-cards').innerHTML = '<p style="color:#6b7280">' + T.empty + '</p>';
+                    $('c-footer').style.display = 'none';
 
                     return;
                 }
 
+                $('c-footer').style.display = '';
+
                 let html = '';
 
-                Object.values(data).forEach((prep) => {
+                Object.keys(data).forEach((key) => {
+                    const prep = data[key];
                     const need = v * prep.perM3;
-                    const unit = prep.unit === 'l' ? txt.l : txt.kg;
-                    const choice = pickPack(prep.packs, need);
-                    const total = choice.pack.price * choice.qty;
-                    const months = (choice.pack.amount * choice.qty) / need;
+                    const unit = prep.unit === 'l' ? T.l : T.kg;
+                    const rec = recommend(prep.packs, need);
+                    const prev = state[key];
 
-                    const others = prep.packs.map((p) => '<a href="' + p.url + '" style="display:inline-block;margin:4px 6px 0 0;padding:4px 10px;border:1px solid #d4d4d8;border-radius:999px;font-size:13px;color:#0a78a8">' + fmt(p.amount) + ' ' + unit + ' · ' + money(p.price) + '</a>').join('');
+                    state[key] = {
+                        checked: prev ? prev.checked : key !== 'c90',
+                        index: rec.index,
+                        qty: rec.qty,
+                        need,
+                    };
 
-                    html += '<div style="border:1px solid #e5e7eb;border-radius:12px;padding:16px 18px;background:#fff;margin-bottom:14px">'
-                        + '<div style="font-weight:700;font-size:17px">' + prep.title + '</div>'
-                        + '<div style="font-size:13px;color:#6b7280;margin:2px 0 10px">' + prep.how + '</div>'
-                        + '<div>' + txt.monthNeed + ': <b>' + fmt(need) + ' ' + unit + '</b></div>'
-                        + '<div style="margin-top:8px;display:flex;flex-wrap:wrap;align-items:center;gap:12px">'
-                        + '<div style="flex:1;min-width:220px"><a href="' + choice.pack.url + '" style="color:#0a78a8;font-weight:600">' + choice.pack.name + '</a>'
-                        + '<div style="font-size:13px;color:#4b5563">' + (choice.qty > 1 ? choice.qty + ' ' + txt.pcs + ' × ' : '') + money(choice.pack.price) + ' · ' + txt.enough + ' ' + fmt(months) + ' ' + txt.months + '</div></div>'
-                        + '<a href="' + choice.pack.url + '" style="padding:9px 18px;border-radius:8px;background:#0a78a8;color:#fff;font-weight:600;white-space:nowrap">' + txt.buy + ' · ' + money(total) + '</a>'
+                    const st = state[key];
+                    const options = prep.packs.map((p, i) => '<option value="' + i + '"' + (i === st.index ? ' selected' : '') + '>' + fmt(p.amount) + ' ' + unit + ' · ' + money(p.price) + '</option>').join('');
+                    const pack = prep.packs[st.index];
+
+                    html += '<div style="border:1px solid ' + (st.checked ? '#0a78a8' : '#e5e7eb') + ';border-radius:12px;padding:16px 18px;background:#fff;margin-bottom:14px">'
+                        + '<label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer">'
+                        + '<input type="checkbox" data-aq-check="' + key + '"' + (st.checked ? ' checked' : '') + ' style="width:20px;height:20px;margin-top:2px;flex:none">'
+                        + '<span><span style="display:block;font-weight:700;font-size:17px">' + prep.title + '</span>'
+                        + '<span style="display:block;font-size:13px;color:#6b7280;margin:2px 0 6px">' + prep.how + '</span>'
+                        + '<span style="display:block">' + T.monthNeed + ': <b>' + fmt(need) + ' ' + unit + '</b></span></span></label>'
+                        + '<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-top:12px">'
+                        + '<div><div style="font-size:12px;color:#6b7280;margin-bottom:3px">' + T.pack + '</div><select data-aq-pack="' + key + '" style="padding:8px 10px;border:1px solid #d4d4d8;border-radius:8px;min-width:200px">' + options + '</select></div>'
+                        + '<div><div style="font-size:12px;color:#6b7280;margin-bottom:3px">' + T.qty + '</div><input type="number" min="1" step="1" value="' + st.qty + '" data-aq-qty="' + key + '" style="width:80px;padding:8px 10px;border:1px solid #d4d4d8;border-radius:8px"></div>'
+                        + '<div style="flex:1;text-align:right"><div data-aq-line="' + key + '" style="font-size:18px;font-weight:700;color:#0a78a8">' + money(pack.price * st.qty) + '</div>'
+                        + '<div data-aq-months="' + key + '" style="font-size:12px;color:#6b7280">' + T.enough + ' ' + fmt(pack.amount * st.qty / need) + ' ' + T.months + '</div></div>'
                         + '</div>'
-                        + '<div style="margin-top:8px">' + others + '</div>'
+                        + '<div style="margin-top:6px"><a href="' + pack.url + '" data-aq-link="' + key + '" style="font-size:13px;color:#0a78a8">' + pack.name + '</a></div>'
                         + '</div>';
                 });
 
-                $('c-result').innerHTML = html;
+                $('c-cards').innerHTML = html;
+                summary();
             };
 
-            ['c-shape', 'c-length', 'c-width', 'c-depth'].forEach((id) => {
-                $(id).addEventListener('input', render);
-                $(id).addEventListener('change', render);
+            const refreshLine = (key) => {
+                const st = state[key];
+                const pack = data[key].packs[st.index];
+
+                document.querySelector('[data-aq-line="' + key + '"]').textContent = money(pack.price * st.qty);
+                document.querySelector('[data-aq-months="' + key + '"]').textContent = T.enough + ' ' + fmt(pack.amount * st.qty / st.need) + ' ' + T.months;
+
+                const link = document.querySelector('[data-aq-link="' + key + '"]');
+
+                link.href = pack.url;
+                link.textContent = pack.name;
+                summary();
+            };
+
+            const cookie = (name) => {
+                const m = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
+
+                return m ? decodeURIComponent(m[1]) : '';
+            };
+
+            const addAll = async () => {
+                const button = $('c-add');
+                const label = button.textContent;
+
+                button.disabled = true;
+                button.textContent = T.adding;
+
+                try {
+                    for (const key of Object.keys(data)) {
+                        const st = state[key];
+
+                        if (! st || ! st.checked) {
+                            continue;
+                        }
+
+                        const response = await fetch(cartUrl, {
+                            method: 'POST',
+                            credentials: 'same-origin',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-Requested-With': 'XMLHttpRequest',
+                                'X-XSRF-TOKEN': cookie('XSRF-TOKEN'),
+                            },
+                            body: JSON.stringify({ product_id: data[key].packs[st.index].id, quantity: st.qty }),
+                        });
+
+                        if (! response.ok) {
+                            throw new Error('cart');
+                        }
+                    }
+
+                    window.location.href = cartPage;
+                } catch (error) {
+                    button.disabled = false;
+                    button.textContent = label;
+                    $('c-hint').textContent = T.fail;
+                }
+            };
+
+            document.addEventListener('input', (event) => {
+                const el = event.target;
+
+                if (el.id && el.id.indexOf('c-') === 0 && el.id !== 'c-add') {
+                    render();
+                } else if (el.dataset && el.dataset.aqQty) {
+                    state[el.dataset.aqQty].qty = Math.max(1, parseInt(el.value, 10) || 1);
+                    refreshLine(el.dataset.aqQty);
+                }
             });
 
-            render();
+            document.addEventListener('change', (event) => {
+                const el = event.target;
+
+                if (el.id === 'c-shape') {
+                    render();
+                } else if (el.dataset && el.dataset.aqCheck) {
+                    state[el.dataset.aqCheck].checked = el.checked;
+                    el.closest('div').style.borderColor = el.checked ? '#0a78a8' : '#e5e7eb';
+                    summary();
+                } else if (el.dataset && el.dataset.aqPack) {
+                    state[el.dataset.aqPack].index = parseInt(el.value, 10);
+                    refreshLine(el.dataset.aqPack);
+                }
+            });
+
+            document.addEventListener('click', (event) => {
+                if (event.target.id === 'c-add') {
+                    addAll();
+                }
+            });
+
+            let tries = 0;
+
+            const timer = setInterval(() => {
+                if ($('c-cards')) {
+                    render();
+                }
+
+                if (++tries > 12) {
+                    clearInterval(timer);
+                }
+            }, 400);
         })();
-    </script>
-</x-shop::layouts>
+    </script></x-shop::layouts>
