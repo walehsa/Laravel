@@ -39,6 +39,7 @@
                 'Виробник': ['AquaDoctor', 'Fairland', 'Emaux', 'Hayward', 'Kokido', 'AquaViva'],
                 'Бренд': ['AquaDoctor', 'Fairland', 'Emaux', 'Hayward', 'Kokido', 'AquaViva'],
                 'Країна виробник': ['Україна', 'Італія', 'Іспанія', 'Китай', 'Німеччина', 'Польща', 'Туреччина'],
+                'Показання': ['для чистої води (профілактика)', 'проти водоростей', 'для зеленої води', 'проти цвітіння води', 'для знезараження води', 'для коригування pH', 'для очищення басейну', 'для догляду за стінками та дном', 'для зимової консервації'],
                 'Призначення': ['дезінфекція води', 'боротьба з водоростями', 'коригування pH', 'очищення басейну', 'тестування води'],
                 'Гарантія': ['12 місяців', '24 місяці', '36 місяців'],
                 'Сертифікація': ['продукція сертифікована'],
@@ -51,11 +52,14 @@
                 'Производитель': ['AquaDoctor', 'Fairland', 'Emaux', 'Hayward', 'Kokido', 'AquaViva'],
                 'Бренд': ['AquaDoctor', 'Fairland', 'Emaux', 'Hayward', 'Kokido', 'AquaViva'],
                 'Страна производитель': ['Украина', 'Италия', 'Испания', 'Китай', 'Германия', 'Польша', 'Турция'],
+                'Показания': ['для чистой воды (профилактика)', 'против водорослей', 'для зелёной воды', 'против цветения воды', 'для обеззараживания воды', 'для коррекции pH', 'для очистки бассейна', 'для ухода за стенками и дном', 'для зимней консервации'],
                 'Назначение': ['дезинфекция воды', 'борьба с водорослями', 'коррекция pH', 'очистка бассейна', 'тестирование воды'],
                 'Гарантия': ['12 месяцев', '24 месяца', '36 месяцев'],
                 'Сертификация': ['продукция сертифицирована'],
             },
         };
+
+        const multiNames = ['Діюча речовина', 'Призначення', 'Показання', 'Действующее вещество', 'Назначение', 'Показания'];
 
         const pop = document.createElement('div');
 
@@ -66,7 +70,19 @@
 
         const hidePop = () => { pop.style.display = 'none'; popFor = null; };
 
-        const showPop = (input, items, onPick) => {
+        const place = () => {
+            if (! popFor) {
+                return;
+            }
+
+            const box = popFor.getBoundingClientRect();
+
+            pop.style.left = box.left + 'px';
+            pop.style.top = (box.bottom + 2) + 'px';
+            pop.style.width = Math.max(box.width, 260) + 'px';
+        };
+
+        const showPop = (input, items, multi, onPick) => {
             if (! items.length) {
                 hidePop();
 
@@ -76,36 +92,71 @@
             pop.innerHTML = '';
             popFor = input;
 
-            items.forEach((text) => {
-                const item = document.createElement('div');
+            const tokens = () => input.value.split(/,\s*|\s+і\s+|\s+и\s+/).map((s) => s.trim()).filter(Boolean);
 
-                item.textContent = text;
-                item.style.cssText = 'padding:7px 12px;cursor:pointer;color:#27272a';
+            if (multi) {
+                const hint = document.createElement('div');
+
+                hint.textContent = 'Можна вибрати кілька';
+                hint.style.cssText = 'padding:4px 12px 6px;font-size:12px;color:#71717a;border-bottom:1px solid #e4e4e7';
+                pop.appendChild(hint);
+            }
+
+            items.forEach((text) => {
+                const item = document.createElement(multi ? 'label' : 'div');
+                const current = tokens();
+
+                item.style.cssText = 'display:flex;align-items:center;gap:8px;padding:7px 12px;cursor:pointer;color:#27272a';
                 item.onmouseenter = () => { item.style.background = '#e0f2fe'; };
                 item.onmouseleave = () => { item.style.background = ''; };
-                item.onmousedown = (event) => {
-                    event.preventDefault();
-                    onPick(text);
-                    hidePop();
-                };
+
+                if (multi) {
+                    const box = document.createElement('input');
+
+                    box.type = 'checkbox';
+                    box.checked = current.includes(text);
+                    box.style.cssText = 'width:16px;height:16px;flex:none';
+                    box.onchange = () => {
+                        const custom = tokens().filter((token) => ! items.includes(token));
+                        const chosen = [...pop.querySelectorAll('input[type=checkbox]')].filter((c) => c.checked).map((c) => c.dataset.v);
+
+                        onPick(custom.concat(chosen).join(', '));
+                    };
+                    box.dataset.v = text;
+                    item.appendChild(box);
+                    item.appendChild(document.createTextNode(text));
+                } else {
+                    item.textContent = text;
+                    item.onmousedown = (event) => {
+                        event.preventDefault();
+                        onPick(text);
+                        hidePop();
+                    };
+                }
+
                 pop.appendChild(item);
             });
 
-            const box = input.getBoundingClientRect();
+            if (multi) {
+                const done = document.createElement('div');
 
-            pop.style.left = box.left + 'px';
-            pop.style.top = (box.bottom + 2) + 'px';
-            pop.style.width = Math.max(box.width, 240) + 'px';
+                done.textContent = 'Готово';
+                done.style.cssText = 'margin:6px 12px 4px;padding:6px;text-align:center;border-radius:6px;background:#0a78a8;color:#fff;cursor:pointer';
+                done.onmousedown = (event) => { event.preventDefault(); hidePop(); };
+                pop.appendChild(done);
+            }
+
             pop.style.display = 'block';
+            place();
         };
-
         document.addEventListener('mousedown', (event) => {
             if (popFor && event.target !== popFor && ! pop.contains(event.target)) {
                 hidePop();
             }
         });
 
-        window.addEventListener('scroll', hidePop, true);
+        window.addEventListener('scroll', place, true);
+        window.addEventListener('resize', place);
         const style = document.createElement('style');
 
         style.textContent = '.aq-ch{margin-top:6px}.aq-ch-row{display:grid;grid-template-columns:1.2fr 1.4fr 90px 32px;gap:6px;margin-bottom:6px}.aq-ch-row input,.aq-ch-row select{border:1px solid #d4d4d8;border-radius:6px;padding:7px 9px;font-size:14px;background:#fff;color:#27272a;min-width:0}.aq-ch-del{border:0;background:#f4f4f5;border-radius:6px;cursor:pointer;color:#b91c1c;font-size:16px}.aq-ch-add{margin-top:4px;padding:7px 14px;border:1px dashed #0a78a8;border-radius:6px;background:#fff;color:#0a78a8;cursor:pointer;font-size:14px}.aq-ch-head{display:grid;grid-template-columns:1.2fr 1.4fr 90px 32px;gap:6px;font-size:12px;color:#71717a;margin-bottom:4px}';
@@ -168,9 +219,9 @@
 
                 const pick = (input) => (text) => { input.value = text; sync(); };
 
-                const showValues = () => showPop(value, presets[lang][name.value.trim()] || [], pick(value));
+                const showValues = () => showPop(value, presets[lang][name.value.trim()] || [], multiNames.includes(name.value.trim()), pick(value));
 
-                const showNames = () => showPop(name, Object.keys(presets[lang]), pick(name));
+                const showNames = () => showPop(name, Object.keys(presets[lang]), false, pick(name));
 
                 value.addEventListener('focus', showValues);
                 value.addEventListener('click', showValues);
