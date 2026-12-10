@@ -137,6 +137,8 @@
                 >
                 </div>
 
+                <div v-if="product.availability" class="aq-avail"><span :style="{color: product.availability.ink, background: product.availability.bg, display:'inline-flex', alignItems:'center', gap:'5px', padding:'2px 10px', borderRadius:'999px', fontSize:'13px', fontWeight:600}"><span :style="{width:'7px', height:'7px', borderRadius:'50%', background: product.availability.ink}"></span>@{{ product.availability.label }}</span></div>
+
                 {!! view_render_event('bagisto.shop.components.products.card.price.after') !!}
 
                 <!-- Product Actions Section -->
@@ -280,6 +282,8 @@
                     v-html="product.price_html"
                 >
                 </div>
+
+                <div v-if="product.availability" class="aq-avail"><span :style="{color: product.availability.ink, background: product.availability.bg, display:'inline-flex', alignItems:'center', gap:'5px', padding:'2px 10px', borderRadius:'999px', fontSize:'13px', fontWeight:600}"><span :style="{width:'7px', height:'7px', borderRadius:'50%', background: product.availability.ink}"></span>@{{ product.availability.label }}</span></div>
 
                 {!! view_render_event('bagisto.shop.components.products.card.price.after') !!}
 

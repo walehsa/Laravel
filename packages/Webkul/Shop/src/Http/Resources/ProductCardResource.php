@@ -53,6 +53,7 @@ class ProductCardResource extends JsonResource
                 ->where('product_id', $this->id)->count(),
             'min_price' => core()->formatPrice($productTypeInstance->getMinimalPrice()),
             'price_html' => $productTypeInstance->getPriceHtml(),
+            'availability' => \App\Support\Availability::forProduct((int) $this->id),
             'ratings' => [
                 'average' => $this->reviewHelper->getAverageRating($this),
                 'total' => $this->reviewHelper->getTotalRating($this),

@@ -55,6 +55,7 @@ class ProductResource extends JsonResource
             'min_price' => core()->formatPrice($productTypeInstance->getMinimalPrice()),
             'prices' => $productTypeInstance->getProductPrices(),
             'price_html' => $productTypeInstance->getPriceHtml(),
+            'availability' => \App\Support\Availability::forProduct((int) $this->id),
             'ratings' => [
                 'average' => $this->reviewHelper->getAverageRating($this),
                 'total' => $this->reviewHelper->getTotalRating($this),
