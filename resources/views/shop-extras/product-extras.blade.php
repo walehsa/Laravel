@@ -32,10 +32,13 @@
 @endphp
 
 @if (count($rows))
-    <div class="container mt-8 max-1180:px-5">
-        <h3 class="mb-4 text-2xl font-medium">
-            Характеристики
-        </h3>
+<x-shop::tabs.item
+    id="characteristics-tab"
+    class="container mt-15 p-0!"
+    :title="$isRussian ? 'Характеристики' : 'Характеристики'"
+    :is-selected="false"
+>
+    <div class="container mt-15 max-1180:px-5">
 
         <table style="width: 100%; max-width: 760px; border-collapse: collapse;">
             <tbody>
@@ -59,13 +62,17 @@
             </tbody>
         </table>
     </div>
+</x-shop::tabs.item>
 @endif
 
 @if ($videoId)
-    <div class="container mt-8 max-1180:px-5">
-        <h3 class="mb-4 text-2xl font-medium">
-            {{ $isRussian ? 'Видео' : 'Відео' }}
-        </h3>
+<x-shop::tabs.item
+    id="video-tab"
+    class="container mt-15 p-0!"
+    :title="$isRussian ? 'Видео' : 'Відео'"
+    :is-selected="false"
+>
+    <div class="container mt-15 max-1180:px-5">
 
         <div style="position: relative; width: 100%; max-width: 760px; aspect-ratio: 16 / 9;">
             <iframe
@@ -79,4 +86,5 @@
             ></iframe>
         </div>
     </div>
+</x-shop::tabs.item>
 @endif
