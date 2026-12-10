@@ -99,6 +99,132 @@ class PackVariantController extends Controller
     }
 
     /**
+     * Find simple products that can be linked to this product as another pack size.
+     */
+    public function search(int $id): JsonResponse
+    {
+        $query = trim((string) request('q'));
+
+        if (mb_strlen($query) < 2) {
+            return response()->json(['data' => []]);
+        }
+
+        $groupAttr = DB::table('attributes')->where('code', 'size_group')->value('id');
+
+        $group = DB::table('product_attribute_values')->where('product_id', $id)->where('attribute_id', $groupAttr)->value('text_value');
+
+        $members = filled($group)
+            ? DB::table('product_attribute_values')->where('attribute_id', $groupAttr)->where('text_value', $group)->pluck('product_id')->all()
+            : [];
+
+        $rows = DB::table('product_flat as f')
+            ->join('products as p', 'p.id', '=', 'f.product_id')
+            ->where('f.locale', 'uk')
+            ->where('p.type', 'simple')
+            ->whereNull('p.parent_id')
+            ->where('f.product_id', '!=', $id)
+            ->whereNotIn('f.product_id', $members)
+            ->where(fn ($q) => $q->where('f.name', 'like', '%'.$query.'%')->orWhere('p.sku', 'like', '%'.$query.'%'))
+            ->orderBy('f.name')
+            ->limit(12)
+            ->get(['f.product_id', 'f.name', 'p.sku', 'f.price']);
+
+        return response()->json(['data' => $rows->map(fn ($r) => [
+            'id' => $r->product_id,
+            'name' => $r->name,
+            'sku' => $r->sku,
+            'price' => $r->price ? number_format($r->price, 2, '.', '') : null,
+            'label' => $this->packLabelOf($r->product_id),
+        ])]);
+    }
+
+    /**
+     * Add an existing product to this product's pack group.
+     */
+    public function link(int $id): JsonResponse
+    {
+        abort_unless(bouncer()->hasPermission('catalog.products.edit'), 401);
+
+        $productId = (int) request()->validate(['product_id' => 'required|integer'])['product_id'];
+
+        $target = DB::table('products')->where('id', $productId)->first();
+
+        if (! $target || $target->type !== 'simple' || $target->parent_id || $productId === $id) {
+            return response()->json(['message' => 'Цей товар не можна додати як різновид.'], 422);
+        }
+
+        if (! $this->packLabelOf($productId)) {
+            return response()->json(['message' => 'У цього товару не вказано фасування. Відкрийте його й заповніть «Фасування (вага)» або «Фасування (об\'єм)».'], 422);
+        }
+
+        $groupAttr = DB::table('attributes')->where('code', 'size_group')->value('id');
+
+        $group = $this->ensureGroup($id, $groupAttr);
+
+        $this->writeGroup($productId, $groupAttr, $group);
+
+        $this->reindex([$id, $productId]);
+
+        return response()->json(['message' => 'Різновид додано.']);
+    }
+
+    /**
+     * Take a product out of its pack group.
+     */
+    public function unlink(int $id): JsonResponse
+    {
+        abort_unless(bouncer()->hasPermission('catalog.products.edit'), 401);
+
+        $productId = (int) request()->validate(['product_id' => 'required|integer'])['product_id'];
+
+        $groupAttr = DB::table('attributes')->where('code', 'size_group')->value('id');
+
+        $this->writeGroup($productId, $groupAttr, '');
+
+        $this->reindex([$id, $productId]);
+
+        return response()->json(['message' => 'Прибрано з різновидів.']);
+    }
+
+    /**
+     * Store the group code of a product.
+     */
+    protected function writeGroup(int $productId, int $groupAttr, string $group): void
+    {
+        DB::table('product_attribute_values')->updateOrInsert(
+            ['product_id' => $productId, 'attribute_id' => $groupAttr],
+            ['text_value' => $group, 'unique_id' => $productId.'|'.$groupAttr],
+        );
+    }
+
+    /**
+     * Refresh flat data of products and forget cached pages.
+     *
+     * @param  array<int, int>  $ids
+     */
+    protected function reindex(array $ids): void
+    {
+        foreach ($ids as $pid) {
+            Event::dispatch('catalog.product.update.after', $this->productRepository->find($pid));
+        }
+
+        ResponseCache::clear();
+    }
+
+    /**
+     * Pack size label of a product in Ukrainian, or null when none is set.
+     */
+    protected function packLabelOf(int $productId): ?string
+    {
+        $optionId = DB::table('product_attribute_values')
+            ->where('product_id', $productId)
+            ->whereIn('attribute_id', DB::table('attributes')->whereIn('code', self::PACK_CODES)->pluck('id'))
+            ->whereNotNull('integer_value')
+            ->value('integer_value');
+
+        return $optionId ? $this->label((int) $optionId, 'uk') : null;
+    }
+    /**
      * Make sure the source product belongs to a pack group and return the group code.
      */
     protected function ensureGroup(int $productId, int $groupAttributeId): string

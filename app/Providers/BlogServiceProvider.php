@@ -65,6 +65,15 @@ class BlogServiceProvider extends ServiceProvider
             ->post(config('app.admin_url').'/catalog/products/pack-variant/{id}', [PackVariantController::class, 'store'])
             ->name('admin.catalog.products.pack_variant.store');
 
+        Route::middleware(['web', PreventRequestsDuringMaintenance::class, 'admin', NoCacheMiddleware::class])
+            ->prefix(config('app.admin_url').'/catalog/products/pack-variant/{id}')
+            ->controller(PackVariantController::class)
+            ->group(function () {
+                Route::get('search', 'search')->name('admin.catalog.products.pack_variant.search');
+                Route::post('link', 'link')->name('admin.catalog.products.pack_variant.link');
+                Route::post('unlink', 'unlink')->name('admin.catalog.products.pack_variant.unlink');
+            });
+
         Route::middleware(['web', 'shop', PreventRequestsDuringMaintenance::class])
             ->controller(ShopBlogController::class)
             ->group(function () {
