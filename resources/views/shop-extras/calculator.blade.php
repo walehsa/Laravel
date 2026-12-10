@@ -39,6 +39,17 @@
 
         $payload[$key] = $info + ['packs' => $preps[$key]];
     }
+    foreach ($extras as $extra) {
+        $payload['x'.$extra['id']] = [
+            'extra' => true,
+            'kind' => $extra['kind'],
+            'title' => $extra['name'],
+            'how' => '',
+            'perM3' => $extra['dose'],
+            'unit' => $extra['unit'],
+            'packs' => [$extra + ['name' => $extra['name']]],
+        ];
+    }
 @endphp
 
 <x-shop::layouts>
@@ -129,6 +140,8 @@
                 adding: ru ? 'Добавляем…' : 'Додаємо…',
                 fail: ru ? 'Не удалось добавить в корзину' : 'Не вдалося додати в кошик',
                 kg: 'кг',
+                pcs: ru ? 'шт.' : 'шт.',
+                extra: ru ? 'Может понадобиться' : 'Може знадобитися',
                 l: 'л',
             };
 
@@ -203,18 +216,20 @@
                 $('c-footer').style.display = '';
 
                 let html = '';
+                let extraShown = false;
 
                 Object.keys(data).forEach((key) => {
                     const prep = data[key];
-                    const need = v * prep.perM3;
-                    const unit = prep.unit === 'l' ? T.l : T.kg;
+                    const isItem = prep.kind === 'item';
+                    const need = isItem ? 0 : v * prep.perM3;
+                    const unit = prep.unit === 'l' ? T.l : (prep.unit === 'pc' ? T.pcs : T.kg);
                     const rec = recommend(prep.packs, need);
                     const prev = state[key];
 
                     state[key] = {
-                        checked: prev ? prev.checked : key !== 'c90',
+                        checked: prev ? prev.checked : (! prep.extra && key !== 'c90'),
                         index: rec.index,
-                        qty: rec.qty,
+                        qty: prep.kind === 'item' && prev ? prev.qty : rec.qty,
                         need,
                     };
 
@@ -222,17 +237,22 @@
                     const options = prep.packs.map((p, i) => '<option value="' + i + '"' + (i === st.index ? ' selected' : '') + '>' + fmt(p.amount) + ' ' + unit + ' · ' + money(p.price) + '</option>').join('');
                     const pack = prep.packs[st.index];
 
+                    if (prep.extra && ! extraShown) {
+                        extraShown = true;
+                        html += '<h2 style="font-size:20px;font-weight:600;margin:22px 0 12px">' + T.extra + '</h2>';
+                    }
+
                     html += '<div style="border:1px solid ' + (st.checked ? '#0a78a8' : '#e5e7eb') + ';border-radius:12px;padding:16px 18px;background:#fff;margin-bottom:14px">'
                         + '<label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer">'
                         + '<input type="checkbox" data-aq-check="' + key + '"' + (st.checked ? ' checked' : '') + ' style="width:20px;height:20px;margin-top:2px;flex:none">'
                         + '<span><span style="display:block;font-weight:700;font-size:17px">' + prep.title + '</span>'
                         + '<span style="display:block;font-size:13px;color:#6b7280;margin:2px 0 6px">' + prep.how + '</span>'
-                        + '<span style="display:block">' + T.monthNeed + ': <b>' + fmt(need) + ' ' + unit + '</b></span></span></label>'
+                        + (isItem ? '' : '<span style="display:block">' + T.monthNeed + ': <b>' + fmt(need) + ' ' + unit + '</b></span>') + '</span></label>'
                         + '<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-top:12px">'
-                        + '<div><div style="font-size:12px;color:#6b7280;margin-bottom:3px">' + T.pack + '</div><select data-aq-pack="' + key + '" style="padding:8px 10px;border:1px solid #d4d4d8;border-radius:8px;min-width:200px">' + options + '</select></div>'
+                        + (prep.packs.length > 1 ? '<div><div style="font-size:12px;color:#6b7280;margin-bottom:3px">' + T.pack + '</div><select data-aq-pack="' + key + '" style="padding:8px 10px;border:1px solid #d4d4d8;border-radius:8px;min-width:200px">' + options + '</select></div>' : '<select data-aq-pack="' + key + '" style="display:none">' + options + '</select>')
                         + '<div><div style="font-size:12px;color:#6b7280;margin-bottom:3px">' + T.qty + '</div><input type="number" min="1" step="1" value="' + st.qty + '" data-aq-qty="' + key + '" style="width:80px;padding:8px 10px;border:1px solid #d4d4d8;border-radius:8px"></div>'
                         + '<div style="flex:1;text-align:right"><div data-aq-line="' + key + '" style="font-size:18px;font-weight:700;color:#0a78a8">' + money(pack.price * st.qty) + '</div>'
-                        + '<div data-aq-months="' + key + '" style="font-size:12px;color:#6b7280">' + T.enough + ' ' + fmt(pack.amount * st.qty / need) + ' ' + T.months + '</div></div>'
+                        + '<div data-aq-months="' + key + '" style="font-size:12px;color:#6b7280">' + (isItem ? '' : T.enough + ' ' + fmt(pack.amount * st.qty / need) + ' ' + T.months) + '</div></div>'
                         + '</div>'
                         + '<div style="margin-top:6px"><a href="' + pack.url + '" data-aq-link="' + key + '" style="font-size:13px;color:#0a78a8">' + pack.name + '</a></div>'
                         + '</div>';
@@ -247,7 +267,7 @@
                 const pack = data[key].packs[st.index];
 
                 document.querySelector('[data-aq-line="' + key + '"]').textContent = money(pack.price * st.qty);
-                document.querySelector('[data-aq-months="' + key + '"]').textContent = T.enough + ' ' + fmt(pack.amount * st.qty / st.need) + ' ' + T.months;
+                document.querySelector('[data-aq-months="' + key + '"]').textContent = data[key].kind === 'item' ? '' : T.enough + ' ' + fmt(pack.amount * st.qty / st.need) + ' ' + T.months;
 
                 const link = document.querySelector('[data-aq-link="' + key + '"]');
 

@@ -25,7 +25,7 @@ class CalculatorController extends Controller
      */
     public function index(): View
     {
-        return view('shop-extras.calculator', ['preps' => $this->preparations()]);
+        return view('shop-extras.calculator', ['preps' => $this->preparations(), 'extras' => $this->extras()]);
     }
 
     /**
@@ -70,6 +70,47 @@ class CalculatorController extends Controller
         }
 
         return $result;
+    }
+
+    /**
+     * Collect the products an admin has marked to show in the calculator.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    protected function extras(): array
+    {
+        $locale = app()->getLocale() === 'ru' ? 'ru' : 'uk';
+
+        $ids = DB::table('attributes')->whereIn('code', ['calc_show', 'calc_group', 'calc_dose'])->pluck('id', 'code');
+
+        $shown = DB::table('product_attribute_values')->where('attribute_id', $ids['calc_show'])->where('boolean_value', 1)->pluck('product_id');
+
+        $items = [];
+
+        foreach (DB::table('product_flat')->where('locale', $locale)->where('status', 1)->where('visible_individually', 1)->whereIn('product_id', $shown)->orderBy('name')->get(['product_id', 'name', 'price', 'url_key']) as $row) {
+            $value = fn (string $code, string $column) => DB::table('product_attribute_values')->where('product_id', $row->product_id)->where('attribute_id', $ids[$code])->value($column);
+
+            $groupName = (string) DB::table('attribute_options')->where('id', $value('calc_group', 'integer_value'))->value('admin_name');
+
+            $dose = (float) str_replace(',', '.', (string) $value('calc_dose', 'text_value'));
+
+            $isDose = $dose > 0 && ! str_starts_with($groupName, 'Аксесуар');
+
+            $amount = $this->packAmount((int) $row->product_id, 'kg') ?? $this->packAmount((int) $row->product_id, 'l');
+
+            $items[] = [
+                'id' => (int) $row->product_id,
+                'name' => $row->name,
+                'price' => (float) $row->price,
+                'url' => url($row->url_key),
+                'kind' => $isDose && $amount ? 'dose' : 'item',
+                'dose' => $isDose ? $dose : 0,
+                'amount' => $amount ?? 1,
+                'unit' => str_contains((string) $groupName, 'pH') || $isDose ? ($this->packAmount((int) $row->product_id, 'l') !== null && $this->packAmount((int) $row->product_id, 'kg') === null ? 'l' : 'kg') : 'pc',
+            ];
+        }
+
+        return $items;
     }
 
     /**
