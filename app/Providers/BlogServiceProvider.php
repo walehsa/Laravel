@@ -1,0 +1,71 @@
+<?php
+
+namespace App\Providers;
+
+use App\Http\Controllers\Blog\AdminBlogController;
+use App\Http\Controllers\Blog\ShopBlogController;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\ServiceProvider;
+use Webkul\Core\Http\Middleware\NoCacheMiddleware;
+use Webkul\Core\Http\Middleware\PreventRequestsDuringMaintenance;
+
+class BlogServiceProvider extends ServiceProvider
+{
+    /**
+     * Register the blog menu item, permissions and routes.
+     */
+    public function boot(): void
+    {
+        $this->registerAdminEntries();
+
+        $this->registerRoutes();
+    }
+
+    /**
+     * Add the Blog item to the admin sidebar and its permissions.
+     */
+    protected function registerAdminEntries(): void
+    {
+        config([
+            'menu.admin' => array_merge(config('menu.admin', []), [[
+                'key' => 'blog',
+                'name' => 'Блог',
+                'route' => 'admin.blog.index',
+                'sort' => 5,
+                'icon' => 'icon-cms',
+            ]]),
+            'acl' => array_merge(config('acl', []), [
+                ['key' => 'blog', 'name' => 'Блог', 'route' => 'admin.blog.index', 'sort' => 7],
+                ['key' => 'blog.create', 'name' => 'Створення', 'route' => ['admin.blog.create', 'admin.blog.store'], 'sort' => 1],
+                ['key' => 'blog.edit', 'name' => 'Редагування', 'route' => ['admin.blog.edit', 'admin.blog.update'], 'sort' => 2],
+                ['key' => 'blog.delete', 'name' => 'Видалення', 'route' => 'admin.blog.destroy', 'sort' => 3],
+            ]),
+        ]);
+    }
+
+    /**
+     * Admin routes sit behind the admin guard, storefront routes use the shop group.
+     */
+    protected function registerRoutes(): void
+    {
+        Route::middleware(['web', PreventRequestsDuringMaintenance::class, 'admin', NoCacheMiddleware::class])
+            ->prefix(config('app.admin_url').'/blog')
+            ->controller(AdminBlogController::class)
+            ->group(function () {
+                Route::get('/', 'index')->name('admin.blog.index');
+                Route::get('create', 'create')->name('admin.blog.create');
+                Route::post('create', 'store')->name('admin.blog.store');
+                Route::get('edit/{id}', 'edit')->name('admin.blog.edit');
+                Route::put('edit/{id}', 'update')->name('admin.blog.update');
+                Route::delete('edit/{id}', 'destroy')->name('admin.blog.destroy');
+            });
+
+        Route::middleware(['web', 'shop', PreventRequestsDuringMaintenance::class])
+            ->controller(ShopBlogController::class)
+            ->group(function () {
+                Route::get('blog', 'index')->name('shop.blog.index');
+                Route::get('blog/latest', 'latest')->name('shop.blog.latest');
+                Route::get('blog/{slug}', 'show')->name('shop.blog.show');
+            });
+    }
+}

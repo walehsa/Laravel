@@ -11,6 +11,7 @@
         [url('page/about-us'), 'Про нас'],
         [url('page/delivery-and-payment'), 'Доставка та оплата'],
         [url('page/return-policy'), 'Обмін та повернення'],
+        [route('shop.blog.index'), 'Блог'],
         [route('shop.home.contact_us'), 'Контактна інформація'],
         [url('page/terms-of-use'), 'Угода користувача'],
     ];
@@ -127,5 +128,25 @@
     `;
 
         document.head.appendChild(aqFooterStyle);
+
+        let aqBlogTries = 0;
+
+        const aqBlogTimer = setInterval(() => {
+            const box = document.querySelector('[data-aq-blog]');
+
+            if (box || ++aqBlogTries > 40) {
+                clearInterval(aqBlogTimer);
+            }
+
+            if (box) {
+                fetch('{{ route('shop.blog.latest') }}', { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                    .then((r) => (r.ok ? r.text() : ''))
+                    .then((html) => {
+                        if (html) {
+                            box.innerHTML = html;
+                        }
+                    });
+            }
+        }, 250);
     </script>
 @endPushOnce

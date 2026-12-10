@@ -45,6 +45,8 @@ class AppServiceProvider extends ServiceProvider
             Artisan::call('db:seed');
         });
 
+        $this->app->register(BlogServiceProvider::class);
+
         $this->registerProductPageExtras();
 
         $this->registerProductTranslations();
