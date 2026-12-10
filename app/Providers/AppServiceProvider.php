@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Http\Requests\ProductForm;
+use App\Listeners\ProductFlatCategory;
 use App\Listeners\ProductTranslations;
 use App\Listeners\ProductUrlKey;
 use Barryvdh\Debugbar\Facades\Debugbar;
@@ -83,5 +84,9 @@ class AppServiceProvider extends ServiceProvider
         Event::listen('catalog.product.update.after', [ProductUrlKey::class, 'afterSave']);
 
         Event::listen('catalog.product.create.after', [ProductUrlKey::class, 'afterSave']);
+
+        Event::listen('catalog.product.update.after', [ProductFlatCategory::class, 'afterSave']);
+
+        Event::listen('catalog.product.create.after', [ProductFlatCategory::class, 'afterSave']);
     }
 }
