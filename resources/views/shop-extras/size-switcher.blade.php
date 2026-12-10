@@ -46,7 +46,7 @@
 @endphp
 
 @if ($sizeItems->count() > 1)
-    <div style="margin:16px 0">
+    <div style="margin:20px 0 4px">
         <p style="margin-bottom:8px;font-size:15px;font-weight:600">
             {{ $sizeLocale === 'ru' ? 'Фасовка' : 'Фасування' }}
         </p>
