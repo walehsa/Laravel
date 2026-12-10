@@ -61,6 +61,10 @@ class AppServiceProvider extends ServiceProvider
             $viewRenderEventManager->addTemplate('shop-extras.product-extras');
         });
 
+        Event::listen('bagisto.shop.products.view.quantity.before', function ($viewRenderEventManager) {
+            $viewRenderEventManager->addTemplate('shop-extras.size-switcher');
+        });
+
         Event::listen('bagisto.shop.components.layouts.header.mobile.drawer.categories.after', function ($viewRenderEventManager) {
             $viewRenderEventManager->addTemplate('shop-extras.mobile-info-links');
         });
