@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Http\Controllers\Blog\AdminBlogController;
 use App\Http\Controllers\Blog\ShopBlogController;
+use App\Http\Controllers\PackVariantController;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Webkul\Core\Http\Middleware\NoCacheMiddleware;
@@ -59,6 +60,10 @@ class BlogServiceProvider extends ServiceProvider
                 Route::put('edit/{id}', 'update')->name('admin.blog.update');
                 Route::delete('edit/{id}', 'destroy')->name('admin.blog.destroy');
             });
+
+        Route::middleware(['web', PreventRequestsDuringMaintenance::class, 'admin', NoCacheMiddleware::class])
+            ->post(config('app.admin_url').'/catalog/products/pack-variant/{id}', [PackVariantController::class, 'store'])
+            ->name('admin.catalog.products.pack_variant.store');
 
         Route::middleware(['web', 'shop', PreventRequestsDuringMaintenance::class])
             ->controller(ShopBlogController::class)
