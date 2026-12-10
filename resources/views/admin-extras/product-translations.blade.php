@@ -131,7 +131,7 @@
             />
         </x-admin::form.control-group>
 
-        <x-admin::form.control-group class="last:mb-0!">
+        <x-admin::form.control-group>
             <x-admin::form.control-group.label>
                 Мета-опис ({{ $locale->name }})
             </x-admin::form.control-group.label>
@@ -142,6 +142,20 @@
                 :name="'translations[' . $code . '][meta_description]'"
                 :value="$field('meta_description')"
                 label="Мета-опис"
+            />
+        </x-admin::form.control-group>
+
+        <x-admin::form.control-group class="last:mb-0!">
+            <x-admin::form.control-group.label>
+                Ключові слова ({{ $locale->name }})
+            </x-admin::form.control-group.label>
+
+            <x-admin::form.control-group.control
+                type="textarea"
+                :id="'translations_' . $code . '_meta_keywords'"
+                :name="'translations[' . $code . '][meta_keywords]'"
+                :value="$field('meta_keywords')"
+                label="Ключові слова"
             />
         </x-admin::form.control-group>
     </div>
