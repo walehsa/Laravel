@@ -271,6 +271,7 @@
                     field('Назва (українська)', '<input id="aq-dr-name-uk" style="' + inputCss + '" value="' + esc(v.name_uk) + '">') +
                     field('Назва (російська)', '<input id="aq-dr-name-ru" style="' + inputCss + '" value="' + esc(v.name_ru) + '">') +
                     field('Зображення (' + v.images.length + ')', '<div id="aq-dr-images">' + imagesHtml(v.images) + '</div><div style="font-size:12px;color:#71717a;margin-top:4px">Перше фото — головне. Фото зберігаються одразу.</div>') +
+                    field('Наявність (що бачить покупець)', '<select id="aq-dr-avail" style="' + inputCss + '"><option value="">— за залишками —</option>' + v.availability_options.map((o) => '<option value="' + o.id + '"' + (o.id === v.availability ? ' selected' : '') + '>' + esc(o.label) + '</option>').join('') + '</select>') +
                     field('Залишки, шт.', '<input id="aq-dr-stock" type="number" min="0" style="' + inputCss + ';width:140px" value="' + esc(v.stock) + '">') +
                     '<div style="font-size:13px;font-weight:600;margin-bottom:4px">Габаритні розміри</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px">' +
                     [['width', 'Ширина, см'], ['height', 'Висота, см'], ['length', 'Довжина, см'], ['weight', 'Вага, кг']].map(([k, l]) => '<div><label style="font-size:12px;color:#71717a">' + l + '</label><input id="aq-dr-' + k + '" style="' + inputCss + '" value="' + esc(v[k]) + '"></div>').join('') + '</div>' +
@@ -365,6 +366,7 @@
                             stock: $('aq-dr-stock').value || 0,
                             status: $('aq-dr-status').checked ? 1 : 0,
                             pack: $('aq-dr-pack').value,
+                            availability: $('aq-dr-avail').value || null,
                         };
 
                         ['width', 'height', 'length', 'weight'].forEach((k) => { body[k] = $('aq-dr-' + k).value; });

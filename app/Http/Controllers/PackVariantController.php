@@ -218,6 +218,7 @@ class PackVariantController extends Controller
             'length' => 'nullable|string|max:20',
             'weight' => 'nullable|string|max:20',
             'pack' => ['required', 'regex:/^pack_(weight|volume):\d+$/'],
+            'availability' => 'nullable|integer',
         ]);
 
         if (DB::table('products')->where('sku', $data['sku'])->where('id', '!=', $vid)->exists()) {
@@ -226,7 +227,7 @@ class PackVariantController extends Controller
 
         [$packCode, $optionId] = explode(':', $data['pack']);
 
-        $attrs = DB::table('attributes')->whereIn('code', ['name', 'price', 'sku', 'status', 'width', 'height', 'length', 'weight', 'pack_weight', 'pack_volume', 'size_group'])->pluck('id', 'code');
+        $attrs = DB::table('attributes')->whereIn('code', ['name', 'price', 'sku', 'status', 'width', 'height', 'length', 'weight', 'pack_weight', 'pack_volume', 'size_group', 'availability'])->pluck('id', 'code');
 
         if (! DB::table('attribute_options')->where('id', $optionId)->where('attribute_id', $attrs[$packCode])->exists()) {
             return response()->json(['message' => 'Такого фасування немає в списку.'], 422);
@@ -271,6 +272,12 @@ class PackVariantController extends Controller
         foreach (self::PACK_CODES as $code) {
             $this->setValue($vid, $attrs[$code], 'integer_value', $code === $packCode ? (int) $optionId : null);
         }
+
+        $availability = ! empty($data['availability']) && DB::table('attribute_options')->where('id', $data['availability'])->where('attribute_id', $attrs['availability'])->exists()
+            ? (int) $data['availability']
+            : null;
+
+        $this->setValue($vid, $attrs['availability'], 'integer_value', $availability);
 
         DB::table('product_inventories')->updateOrInsert(
             ['product_id' => $vid, 'inventory_source_id' => 1, 'vendor_id' => 0],
@@ -402,7 +409,7 @@ class PackVariantController extends Controller
     {
         $this->assertInGroup($id, $vid);
 
-        $attrs = DB::table('attributes')->whereIn('code', ['name', 'price', 'status', 'width', 'height', 'length', 'weight', 'pack_weight', 'pack_volume'])->pluck('id', 'code');
+        $attrs = DB::table('attributes')->whereIn('code', ['name', 'price', 'status', 'width', 'height', 'length', 'weight', 'pack_weight', 'pack_volume', 'availability'])->pluck('id', 'code');
 
         $value = fn (string $code, string $column, ?string $locale = null) => DB::table('product_attribute_values')
             ->where('product_id', $vid)->where('attribute_id', $attrs[$code])
@@ -449,6 +456,8 @@ class PackVariantController extends Controller
             'height' => (string) $value('height', 'text_value'),
             'length' => (string) $value('length', 'text_value'),
             'weight' => (string) $value('weight', 'text_value'),
+            'availability' => $value('availability', 'integer_value'),
+            'availability_options' => DB::table('attribute_options')->where('attribute_id', $attrs['availability'])->orderBy('sort_order')->get(['id', 'admin_name'])->map(fn ($o) => ['id' => $o->id, 'label' => $o->admin_name])->all(),
             'pack' => $current,
             'pack_label' => collect($options)->firstWhere('value', $current)['label'] ?? '—',
             'options' => $options,
