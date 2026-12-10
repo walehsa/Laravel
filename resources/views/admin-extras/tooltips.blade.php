@@ -6,6 +6,12 @@
 
         window.aqTooltips = true;
 
+        const tipStyle = document.createElement('style');
+
+        tipStyle.textContent = '.group.relative.grid > div > p.break-all{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-height:2.6em}';
+
+        document.head.appendChild(tipStyle);
+
         const hints = {
             'артикул': 'Внутрішній код товару (SKU). Має бути унікальним. Покупець його не бачить, але по ньому ви шукаєте товар.',
             'назва': 'Назва товару, яку бачить покупець і Google. Пишіть коротко й зрозуміло: що це, бренд, об\'єм або вага.',

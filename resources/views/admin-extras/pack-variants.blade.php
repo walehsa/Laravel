@@ -40,6 +40,8 @@
             ];
         })->sortBy('price')->values();
 
+        $members = $members->where('id', $product->id)->merge($members->where('id', '!=', $product->id))->values();
+
         $usedOptions = $members->pluck('option')->filter()->all();
 
         $optionGroups = [];
