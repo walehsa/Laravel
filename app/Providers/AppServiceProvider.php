@@ -83,6 +83,7 @@ class AppServiceProvider extends ServiceProvider
 
         Event::listen('bagisto.admin.catalog.product.edit.form.general.after', function ($viewRenderEventManager) {
             $viewRenderEventManager->addTemplate('admin-extras.product-characteristics');
+            $viewRenderEventManager->addTemplate('admin-extras.tooltips');
         });
 
         Event::listen('bagisto.admin.catalog.product.edit.form.images.before', function ($viewRenderEventManager) {
