@@ -79,6 +79,10 @@ class BlogServiceProvider extends ServiceProvider
             });
 
         Route::middleware(['web', 'shop', PreventRequestsDuringMaintenance::class])
+            ->get('calculator', [\App\Http\Controllers\CalculatorController::class, 'index'])
+            ->name('shop.calculator.index');
+
+        Route::middleware(['web', 'shop', PreventRequestsDuringMaintenance::class])
             ->controller(ShopBlogController::class)
             ->group(function () {
                 Route::get('blog', 'index')->name('shop.blog.index');

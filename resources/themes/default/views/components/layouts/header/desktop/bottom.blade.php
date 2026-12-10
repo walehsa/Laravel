@@ -336,6 +336,11 @@
                 :href="category.url"
             >@{{ category.name }}</a>
 
+            <a
+                class="aq-nav-link"
+                href="{{ route('shop.calculator.index') }}"
+            >{{ app()->getLocale() === 'ru' ? 'Калькулятор' : 'Калькулятор' }}</a>
+
             <template v-if="open">
                 <div
                     class="aq-catalog-overlay"
