@@ -7,3 +7,5 @@
 !default/views/components/layouts/header/
 !default/views/components/layouts/header/desktop/
 !default/views/components/layouts/header/desktop/bottom.blade.php
+!default/views/components/layouts/footer/
+!default/views/components/layouts/footer/index.blade.php

@@ -1,6 +1,6 @@
 {!! view_render_event('bagisto.shop.components.layouts.header.desktop.bottom.before') !!}
 
-<div class="flex min-h-19.5 w-full justify-between border border-b border-l-0 border-r-0 border-t-0 px-15 max-1180:px-8">
+<div class="aq-head flex w-full justify-between px-15 max-1180:px-8">
     <!--
         This section will provide categories for the first, second, and third levels. If
         additional levels are required, users can customize them according to their needs.
@@ -23,20 +23,10 @@
 
         {!! view_render_event('bagisto.shop.components.layouts.header.desktop.bottom.logo.after') !!}
 
-        {!! view_render_event('bagisto.shop.components.layouts.header.desktop.bottom.category.before') !!}
-
-        <v-catalog-menu>
-            <span class="aq-catalog-btn aq-catalog-btn--loading">
-                <span class="icon-hamburger"></span>
-                {{ __('catalog-menu.button') }}
-            </span>
-        </v-catalog-menu>
-
-        {!! view_render_event('bagisto.shop.components.layouts.header.desktop.bottom.category.after') !!}
     </div>
 
     <!-- Right Nagivation Section -->
-    <div class="flex items-center gap-x-9 max-[1100px]:gap-x-6 max-lg:gap-x-8">
+    <div class="aq-right flex items-center gap-x-9 max-[1100px]:gap-x-6 max-lg:gap-x-8">
 
         {!! view_render_event('bagisto.shop.components.layouts.header.desktop.bottom.search_bar.before') !!}
 
@@ -97,6 +87,32 @@
         </div>
 
         {!! view_render_event('bagisto.shop.components.layouts.header.desktop.bottom.search_bar.after') !!}
+
+        <div class="aq-contact">
+            <a
+                href="tel:{{ config('aquabass.phone_link') }}"
+                class="aq-phone"
+            >{{ config('aquabass.phone') }}</a>
+
+            <a
+                href="mailto:{{ config('aquabass.email') }}?subject=Передзвоніть мені"
+                class="aq-callback"
+            >Передзвонити вам?</a>
+        </div>
+
+        <div class="aq-hours">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="#444" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 11h-5v-2h3V6h2v7Z"/></svg>
+
+            <div>
+                <strong>Графік роботи:</strong>
+
+                <table>
+                    <tr><th>Будні:</th><td>{{ config('aquabass.hours.weekdays') }}</td></tr>
+                    <tr><th>Сб:</th><td>{{ config('aquabass.hours.saturday') }}</td></tr>
+                    <tr><th>Нд:</th><td>{{ config('aquabass.hours.sunday') }}</td></tr>
+                </table>
+            </div>
+        </div>
 
         <!-- Right Navigation Links -->
         <div class="mt-1.5 flex gap-x-8 max-[1100px]:gap-x-6 max-lg:gap-x-8">
@@ -262,6 +278,19 @@
     </div>
 </div>
 
+<div class="aq-navbar">
+    {!! view_render_event('bagisto.shop.components.layouts.header.desktop.bottom.category.before') !!}
+
+    <v-catalog-menu>
+        <span class="aq-catalog-btn aq-catalog-btn--loading">
+            <span class="icon-hamburger"></span>
+            {{ __('catalog-menu.button') }}
+        </span>
+    </v-catalog-menu>
+
+    {!! view_render_event('bagisto.shop.components.layouts.header.desktop.bottom.category.after') !!}
+</div>
+
 
 
 @pushOnce('scripts')
@@ -269,7 +298,7 @@
         type="text/x-template"
         id="v-catalog-menu-template"
     >
-        <div>
+        <div class="aq-nav-inner">
             <button
                 type="button"
                 class="aq-catalog-btn"
@@ -278,6 +307,13 @@
                 <span class="icon-hamburger"></span>
                 {{ __('catalog-menu.button') }}
             </button>
+
+            <a
+                class="aq-nav-link"
+                v-for="category in categories"
+                :key="category.id"
+                :href="category.url"
+            >@{{ category.name }}</a>
 
             <template v-if="open">
                 <div
@@ -351,7 +387,22 @@
     <script type="module">
         const aqStyle = document.createElement('style');
 
-        aqStyle.textContent = `.aq-catalog-btn{display:inline-flex;align-items:center;gap:12px;padding:14px 26px;border:0;border-radius:8px;background:#ff6a00;color:#fff;font-size:18px;font-weight:700;cursor:pointer;line-height:1}
+        aqStyle.textContent = `.aq-head{align-items:center;padding-top:14px;padding-bottom:14px;gap:24px}
+        .aq-right{flex:1;justify-content:flex-end;gap:32px}
+        .aq-right > .relative{flex:1;max-width:460px}
+        .aq-contact{display:grid;gap:4px;text-align:left;white-space:nowrap}
+        .aq-phone{font-size:18px;font-weight:600;color:#222}
+        .aq-callback{font-size:12px;color:#666}
+        .aq-callback:hover{color:#0891b2}
+        .aq-hours{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:#333;white-space:nowrap}
+        .aq-hours table{margin-top:4px}
+        .aq-hours th{padding-right:14px;text-align:left;font-weight:700}
+        .aq-navbar{display:flex;align-items:center;gap:6px;padding:0 60px;background:#0a78a8}
+        .aq-nav-inner{display:flex;align-items:stretch;flex-wrap:wrap;gap:4px}
+        .aq-nav-link{display:flex;align-items:center;padding:14px 18px;color:#fff;font-size:15px;font-weight:700;line-height:1.2}
+        .aq-nav-link:hover{background:rgba(255,255,255,.15)}
+        .aq-nav-inner .aq-catalog-btn{margin:8px 14px 8px 0}
+        .aq-catalog-btn{display:inline-flex;align-items:center;gap:12px;padding:14px 26px;border:0;border-radius:8px;background:#ff6a00;color:#fff;font-size:18px;font-weight:700;cursor:pointer;line-height:1}
         .aq-catalog-btn:hover{background:#e65f00}
         .aq-catalog-btn .icon-hamburger{font-size:26px}
         .aq-catalog-overlay{position:fixed;inset:0;z-index:999;background:rgba(0,0,0,.35)}
