@@ -9,7 +9,7 @@
     $clientLinks = [
         [route('shop.customer.session.index'), 'Вхід до кабінету'],
         [url('page/about-us'), 'Про нас'],
-        [url('page/payment-policy'), 'Оплата і доставка'],
+        [url('page/delivery-and-payment'), 'Доставка та оплата'],
         [url('page/return-policy'), 'Обмін та повернення'],
         [route('shop.home.contact_us'), 'Контактна інформація'],
         [url('page/terms-of-use'), 'Угода користувача'],

@@ -1,5 +1,25 @@
 {!! view_render_event('bagisto.shop.components.layouts.header.desktop.bottom.before') !!}
 
+@php
+    $infoLinks = [
+        [route('shop.home.index'), __('catalog-menu.home')],
+        [route('shop.search.index', ['sort' => 'created_at-desc', 'limit' => 12]), __('catalog-menu.catalog')],
+        [route('shop.home.contact_us'), __('catalog-menu.contacts')],
+        [url('page/about-us'), __('catalog-menu.about')],
+        [url('page/delivery-and-payment'), __('catalog-menu.delivery')],
+        [url('page/return-policy'), __('catalog-menu.returns')],
+    ];
+@endphp
+
+<nav class="aq-info" aria-label="{{ __('catalog-menu.info') }}">
+    @foreach ($infoLinks as [$href, $title])
+        <a
+            href="{{ $href }}"
+            @class(['is-active' => url()->current() === $href])
+        >{{ $title }}</a>
+    @endforeach
+</nav>
+
 <div class="aq-head flex w-full justify-between px-15 max-1180:px-8">
     <!--
         This section will provide categories for the first, second, and third levels. If
@@ -387,7 +407,7 @@
     <script type="module">
         const aqStyle = document.createElement('style');
 
-        aqStyle.textContent = `.aq-head{align-items:center;padding-top:14px;padding-bottom:14px;gap:24px}
+        aqStyle.textContent = `.aq-info{display:flex;flex-wrap:wrap;gap:4px;padding:10px 60px 0}.aq-info a{padding:8px 14px;border-radius:8px;font-size:15px;color:#222}.aq-info a:hover,.aq-info a.is-active{background:#e3f3fa;color:#0a78a8}.aq-navbar{position:relative}.aq-head{align-items:center;padding-top:14px;padding-bottom:14px;gap:24px}
         .aq-right{flex:1;justify-content:flex-end;gap:32px}
         .aq-right > .relative{flex:1;max-width:460px}
         .aq-contact{display:grid;gap:4px;text-align:left;white-space:nowrap}
@@ -401,13 +421,13 @@
         .aq-nav-inner{display:flex;align-items:stretch;flex-wrap:wrap;gap:4px}
         .aq-nav-link{display:flex;align-items:center;padding:14px 18px;color:#fff;font-size:15px;font-weight:700;line-height:1.2}
         .aq-nav-link:hover{background:rgba(255,255,255,.15)}
-        @media (max-width:1300px){.aq-navbar{padding:0 20px}.aq-nav-link{padding:14px 9px;font-size:14px}.aq-nav-inner .aq-catalog-btn{padding:12px 18px;font-size:16px;margin-right:6px}}
+        @media (max-width:1300px){.aq-navbar{padding:0 20px}.aq-info{padding:8px 20px 0}.aq-catalog-panel{left:20px}.aq-nav-link{padding:14px 9px;font-size:14px}.aq-nav-inner .aq-catalog-btn{padding:12px 18px;font-size:16px;margin-right:6px}}
         .aq-nav-inner .aq-catalog-btn{margin:8px 14px 8px 0}
         .aq-catalog-btn{display:inline-flex;align-items:center;gap:12px;padding:14px 26px;border:0;border-radius:8px;background:#fff;color:#0a78a8;font-size:18px;font-weight:700;cursor:pointer;line-height:1}
         .aq-catalog-btn:hover{background:#e3f3fa}
         .aq-catalog-btn .icon-hamburger{font-size:26px}
-        .aq-catalog-overlay{position:fixed;inset:0;z-index:999;background:rgba(0,0,0,.35)}
-        .aq-catalog-panel{position:fixed;top:0;bottom:0;left:0;z-index:1000;width:340px;max-width:90vw;overflow-y:auto;background:#fff;box-shadow:4px 0 16px rgba(0,0,0,.2)}
+        .aq-catalog-overlay{position:fixed;inset:0;z-index:999;background:transparent}
+        .aq-catalog-panel{position:absolute;top:100%;left:60px;z-index:1000;width:300px;max-width:90vw;max-height:70vh;overflow-y:auto;border-radius:0 0 8px 8px;background:#fff;box-shadow:0 8px 20px rgba(0,0,0,.22)}
         .aq-catalog-head{position:sticky;top:0;display:flex;align-items:center;gap:12px;padding:18px 20px;border-bottom:1px solid #eee;background:#fff;font-weight:700;font-size:16px;color:#333}
         .aq-catalog-head a{color:#333}
         .aq-catalog-head a:hover{color:#ff6a00}
@@ -476,8 +496,6 @@
 
             watch: {
                 open(value) {
-                    document.body.style.overflow = value ? 'hidden' : '';
-
                     if (value) {
                         this.path = [];
                     }
