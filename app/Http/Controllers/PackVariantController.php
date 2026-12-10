@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Spatie\ResponseCache\Facades\ResponseCache;
 use Webkul\Admin\Http\Controllers\Controller;
@@ -186,6 +187,275 @@ class PackVariantController extends Controller
         return response()->json(['message' => 'Прибрано з різновидів.']);
     }
 
+    /**
+     * Everything the variant drawer needs to show one product of the group.
+     */
+    public function show(int $id, int $vid): JsonResponse
+    {
+        abort_unless(bouncer()->hasPermission('catalog.products.edit'), 401);
+
+        return response()->json($this->variantData($id, $vid));
+    }
+
+    /**
+     * Save the fields edited in the variant drawer.
+     */
+    public function update(int $id, int $vid): JsonResponse
+    {
+        abort_unless(bouncer()->hasPermission('catalog.products.edit'), 401);
+
+        $this->assertInGroup($id, $vid);
+
+        $data = request()->validate([
+            'name_uk' => 'required|string|max:255',
+            'name_ru' => 'nullable|string|max:255',
+            'price' => 'required|numeric|min:0',
+            'sku' => 'required|string|max:100',
+            'stock' => 'nullable|integer|min:0',
+            'status' => 'nullable|boolean',
+            'width' => 'nullable|string|max:20',
+            'height' => 'nullable|string|max:20',
+            'length' => 'nullable|string|max:20',
+            'weight' => 'nullable|string|max:20',
+            'pack' => ['required', 'regex:/^pack_(weight|volume):\d+$/'],
+        ]);
+
+        if (DB::table('products')->where('sku', $data['sku'])->where('id', '!=', $vid)->exists()) {
+            return response()->json(['message' => 'Такий артикул уже є в іншого товару.'], 422);
+        }
+
+        [$packCode, $optionId] = explode(':', $data['pack']);
+
+        $attrs = DB::table('attributes')->whereIn('code', ['name', 'price', 'sku', 'status', 'width', 'height', 'length', 'weight', 'pack_weight', 'pack_volume', 'size_group'])->pluck('id', 'code');
+
+        if (! DB::table('attribute_options')->where('id', $optionId)->where('attribute_id', $attrs[$packCode])->exists()) {
+            return response()->json(['message' => 'Такого фасування немає в списку.'], 422);
+        }
+
+        $groupMembers = $this->groupMembers($id);
+
+        $clash = DB::table('product_attribute_values')
+            ->whereIn('product_id', array_diff($groupMembers, [$vid]))
+            ->where('attribute_id', $attrs[$packCode])
+            ->where('integer_value', (int) $optionId)
+            ->exists();
+
+        if ($clash) {
+            return response()->json(['message' => 'Таке фасування в цій групі вже є.'], 422);
+        }
+
+        foreach (['uk' => $data['name_uk'], 'ru' => $data['name_ru'] ?? ''] as $locale => $name) {
+            if ($name === '') {
+                continue;
+            }
+
+            $nameRows = DB::table('product_attribute_values')->where('product_id', $vid)->where('attribute_id', $attrs['name'])->where('locale', $locale);
+
+            if ($nameRows->exists()) {
+                $nameRows->update(['text_value' => $name]);
+            } else {
+                DB::table('product_attribute_values')->insert(['product_id' => $vid, 'attribute_id' => $attrs['name'], 'locale' => $locale, 'unique_id' => $locale.'|'.$vid.'|'.$attrs['name'], 'text_value' => $name]);
+            }
+        }
+
+        DB::table('products')->where('id', $vid)->update(['sku' => $data['sku']]);
+
+        $this->setValue($vid, $attrs['sku'], 'text_value', $data['sku']);
+        $this->setValue($vid, $attrs['price'], 'float_value', (float) $data['price']);
+        $this->setValue($vid, $attrs['status'], 'boolean_value', (int) ($data['status'] ?? 0));
+
+        foreach (['width', 'height', 'length', 'weight'] as $field) {
+            $this->setValue($vid, $attrs[$field], 'text_value', (string) ($data[$field] ?? ''));
+        }
+
+        foreach (self::PACK_CODES as $code) {
+            $this->setValue($vid, $attrs[$code], 'integer_value', $code === $packCode ? (int) $optionId : null);
+        }
+
+        DB::table('product_inventories')->updateOrInsert(
+            ['product_id' => $vid, 'inventory_source_id' => 1, 'vendor_id' => 0],
+            ['qty' => (int) ($data['stock'] ?? 0)],
+        );
+
+        $this->reindex([$vid]);
+
+        return response()->json(['message' => 'Збережено.', 'variant' => $this->variantData($id, $vid)]);
+    }
+
+    /**
+     * Upload a picture for a variant.
+     */
+    public function uploadImage(int $id, int $vid): JsonResponse
+    {
+        abort_unless(bouncer()->hasPermission('catalog.products.edit'), 401);
+
+        $this->assertInGroup($id, $vid);
+
+        request()->validate(['image' => 'required|image|max:10240']);
+
+        $file = request()->file('image');
+
+        $path = 'products/'.$vid.'/'.Str::random(20).'.webp';
+
+        $image = @imagecreatefromstring((string) file_get_contents($file->getRealPath()));
+
+        if ($image === false) {
+            return response()->json(['message' => 'Не вдалося прочитати картинку.'], 422);
+        }
+
+        if (imagesx($image) > 1600) {
+            $image = imagescale($image, 1600, -1, IMG_BICUBIC);
+        }
+
+        imagepalettetotruecolor($image);
+        imagesavealpha($image, true);
+
+        ob_start();
+        imagewebp($image, null, 85);
+        Storage::disk('public')->put($path, ob_get_clean());
+
+        DB::table('product_images')->insert([
+            'type' => 'images',
+            'path' => $path,
+            'product_id' => $vid,
+            'position' => (int) DB::table('product_images')->where('product_id', $vid)->max('position') + 1,
+        ]);
+
+        ResponseCache::clear();
+
+        return response()->json(['images' => $this->imagesOf($vid)]);
+    }
+
+    /**
+     * Make a picture the main one, or delete it.
+     */
+    public function imageAction(int $id, int $vid, int $imageId): JsonResponse
+    {
+        abort_unless(bouncer()->hasPermission('catalog.products.edit'), 401);
+
+        $this->assertInGroup($id, $vid);
+
+        $image = DB::table('product_images')->where('id', $imageId)->where('product_id', $vid)->first();
+
+        abort_unless($image, 404);
+
+        if (request('action') === 'delete') {
+            DB::table('product_images')->where('id', $imageId)->delete();
+
+            Storage::disk('public')->delete($image->path);
+        } else {
+            DB::table('product_images')->where('id', $imageId)->update(['position' => 0]);
+        }
+
+        foreach (DB::table('product_images')->where('product_id', $vid)->orderBy('position')->orderBy('id')->pluck('id')->values() as $i => $pid) {
+            DB::table('product_images')->where('id', $pid)->update(['position' => $i + 1]);
+        }
+
+        ResponseCache::clear();
+
+        return response()->json(['images' => $this->imagesOf($vid)]);
+    }
+
+    /**
+     * Ids of products sharing the pack group of the given product, itself included.
+     *
+     * @return array<int, int>
+     */
+    protected function groupMembers(int $id): array
+    {
+        $groupAttr = DB::table('attributes')->where('code', 'size_group')->value('id');
+
+        $group = DB::table('product_attribute_values')->where('product_id', $id)->where('attribute_id', $groupAttr)->value('text_value');
+
+        if (blank($group)) {
+            return [$id];
+        }
+
+        return DB::table('product_attribute_values')->where('attribute_id', $groupAttr)->where('text_value', $group)->pluck('product_id')->map(fn ($v) => (int) $v)->all();
+    }
+
+    /**
+     * Refuse to touch a product that is not part of the group.
+     */
+    protected function assertInGroup(int $id, int $vid): void
+    {
+        abort_unless(in_array($vid, $this->groupMembers($id), true), 404);
+    }
+
+    /**
+     * Pictures of a product with their addresses.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    protected function imagesOf(int $productId): array
+    {
+        return DB::table('product_images')->where('product_id', $productId)->orderBy('position')->orderBy('id')->get()
+            ->map(fn ($i) => ['id' => $i->id, 'url' => Storage::url($i->path)])->all();
+    }
+
+    /**
+     * Fields of one variant plus the pack options it may take.
+     *
+     * @return array<string, mixed>
+     */
+    protected function variantData(int $id, int $vid): array
+    {
+        $this->assertInGroup($id, $vid);
+
+        $attrs = DB::table('attributes')->whereIn('code', ['name', 'price', 'status', 'width', 'height', 'length', 'weight', 'pack_weight', 'pack_volume'])->pluck('id', 'code');
+
+        $value = fn (string $code, string $column, ?string $locale = null) => DB::table('product_attribute_values')
+            ->where('product_id', $vid)->where('attribute_id', $attrs[$code])
+            ->when($locale, fn ($q) => $q->where('locale', $locale))
+            ->value($column);
+
+        $current = null;
+
+        foreach (self::PACK_CODES as $code) {
+            if ($optionId = $value($code, 'integer_value')) {
+                $current = $code.':'.$optionId;
+            }
+        }
+
+        $taken = [];
+
+        foreach (array_diff($this->groupMembers($id), [$vid]) as $other) {
+            foreach (self::PACK_CODES as $code) {
+                if ($o = DB::table('product_attribute_values')->where('product_id', $other)->where('attribute_id', $attrs[$code])->value('integer_value')) {
+                    $taken[] = $code.':'.$o;
+                }
+            }
+        }
+
+        $options = [];
+
+        foreach (['pack_weight' => 'Вага', 'pack_volume' => 'Об\'єм'] as $code => $title) {
+            foreach (DB::table('attribute_options')->where('attribute_id', $attrs[$code])->orderBy('sort_order')->orderBy('id')->pluck('id') as $oid) {
+                $options[] = ['value' => $code.':'.$oid, 'group' => $title, 'label' => $this->label($oid, 'uk'), 'disabled' => in_array($code.':'.$oid, $taken, true)];
+            }
+        }
+
+        $images = $this->imagesOf($vid);
+
+        return [
+            'id' => $vid,
+            'name_uk' => (string) $value('name', 'text_value', 'uk'),
+            'name_ru' => (string) $value('name', 'text_value', 'ru'),
+            'price' => number_format((float) $value('price', 'float_value'), 2, '.', ''),
+            'sku' => (string) DB::table('products')->where('id', $vid)->value('sku'),
+            'stock' => (int) DB::table('product_inventories')->where('product_id', $vid)->sum('qty'),
+            'status' => (bool) $value('status', 'boolean_value'),
+            'width' => (string) $value('width', 'text_value'),
+            'height' => (string) $value('height', 'text_value'),
+            'length' => (string) $value('length', 'text_value'),
+            'weight' => (string) $value('weight', 'text_value'),
+            'pack' => $current,
+            'pack_label' => collect($options)->firstWhere('value', $current)['label'] ?? '—',
+            'options' => $options,
+            'images' => $images,
+            'thumb' => $images[0]['url'] ?? null,
+        ];
+    }
     /**
      * Store the group code of a product.
      */
