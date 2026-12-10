@@ -397,13 +397,14 @@
         .aq-hours{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:#333;white-space:nowrap}
         .aq-hours table{margin-top:4px}
         .aq-hours th{padding-right:14px;text-align:left;font-weight:700}
-        .aq-navbar{display:flex;align-items:center;gap:6px;padding:0 60px;background:#0a78a8}
+        .aq-navbar{display:flex;align-items:center;gap:6px;flex:0 0 100%;width:100%;box-sizing:border-box;padding:0 60px;background:#0a78a8}
         .aq-nav-inner{display:flex;align-items:stretch;flex-wrap:wrap;gap:4px}
         .aq-nav-link{display:flex;align-items:center;padding:14px 18px;color:#fff;font-size:15px;font-weight:700;line-height:1.2}
         .aq-nav-link:hover{background:rgba(255,255,255,.15)}
+        @media (max-width:1300px){.aq-navbar{padding:0 20px}.aq-nav-link{padding:14px 9px;font-size:14px}.aq-nav-inner .aq-catalog-btn{padding:12px 18px;font-size:16px;margin-right:6px}}
         .aq-nav-inner .aq-catalog-btn{margin:8px 14px 8px 0}
-        .aq-catalog-btn{display:inline-flex;align-items:center;gap:12px;padding:14px 26px;border:0;border-radius:8px;background:#ff6a00;color:#fff;font-size:18px;font-weight:700;cursor:pointer;line-height:1}
-        .aq-catalog-btn:hover{background:#e65f00}
+        .aq-catalog-btn{display:inline-flex;align-items:center;gap:12px;padding:14px 26px;border:0;border-radius:8px;background:#fff;color:#0a78a8;font-size:18px;font-weight:700;cursor:pointer;line-height:1}
+        .aq-catalog-btn:hover{background:#e3f3fa}
         .aq-catalog-btn .icon-hamburger{font-size:26px}
         .aq-catalog-overlay{position:fixed;inset:0;z-index:999;background:rgba(0,0,0,.35)}
         .aq-catalog-panel{position:fixed;top:0;bottom:0;left:0;z-index:1000;width:340px;max-width:90vw;overflow-y:auto;background:#fff;box-shadow:4px 0 16px rgba(0,0,0,.2)}
