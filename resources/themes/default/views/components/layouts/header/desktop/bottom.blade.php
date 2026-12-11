@@ -351,6 +351,11 @@
                     class="aq-catalog-panel"
                     aria-label="{{ __('catalog-menu.button') }}"
                 >
+                  <div
+                    class="aq-slide"
+                    :class="dir"
+                    :key="path.length + ':' + (current ? current.id : 0)"
+                  >
                     <div
                         class="aq-catalog-head"
                         v-if="current"
@@ -391,7 +396,7 @@
                             type="button"
                             class="aq-catalog-item"
                             v-if="item.children && item.children.length"
-                            @click="path.push(item)"
+                            @click="go(item)"
                         >
                             <span>@{{ item.name }}</span>
                             <span class="aq-catalog-arrow">&rsaquo;</span>
@@ -405,6 +410,7 @@
                             <span>@{{ item.name }}</span>
                         </a>
                     </template>
+                  </div>
                 </nav>
             </template>
         </div>
@@ -442,6 +448,11 @@
         .aq-catalog-item{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:13px 20px;border:0;background:none;text-align:left;font-size:16px;color:#444;cursor:pointer}
         .aq-catalog-item:hover{background:#f6f6f6;color:#ff6a00}
         .aq-catalog-arrow{flex:none;color:#888}
+        .aq-catalog-panel{overflow-x:hidden}
+        .aq-slide.aq-in-right{animation:aq-slide-right .28s ease-out}
+        .aq-slide.aq-in-left{animation:aq-slide-left .28s ease-out}
+        @keyframes aq-slide-right{from{transform:translateX(100%);opacity:.4}to{transform:translateX(0);opacity:1}}
+        @keyframes aq-slide-left{from{transform:translateX(-100%);opacity:.4}to{transform:translateX(0);opacity:1}}
         img[class*="after:pb-"]{display:block;width:100%;height:auto;aspect-ratio:1/1;object-fit:contain;background:#fff}`;
 
         document.head.appendChild(aqStyle);
@@ -456,6 +467,7 @@
                     open: false,
                     categories: [],
                     path: [],
+                    dir: '',
                 };
             },
 
@@ -504,6 +516,7 @@
                 open(value) {
                     if (value) {
                         this.path = [];
+                        this.dir = '';
                     }
                 },
             },
@@ -526,7 +539,16 @@
                  * Go up one level, or close the panel from the top level.
                  */
                 back() {
+                    this.dir = 'aq-in-left';
                     this.path.pop();
+                },
+
+                /**
+                 * Open a subcategory, sliding it in from the right.
+                 */
+                go(item) {
+                    this.dir = 'aq-in-right';
+                    this.path.push(item);
                 },
 
                 /**
