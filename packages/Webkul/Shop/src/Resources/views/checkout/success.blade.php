@@ -46,6 +46,26 @@
 				@endif
 			</p>
 
+			@php
+				$paymentMethod = $order->payment?->method;
+
+				$paymentDetails = in_array($paymentMethod, ['moneytransfer', 'cashondelivery'], true)
+					? core()->getConfigData('sales.payment_methods.'.$paymentMethod.($paymentMethod === 'moneytransfer' ? '.mailing_address' : '.instructions'))
+					: null;
+			@endphp
+
+			@if (! empty($paymentDetails))
+				<div class="w-full max-w-xl rounded-xl border border-zinc-200 bg-zinc-50 p-5 text-left max-md:p-3">
+					<p class="mb-2 text-base font-medium">
+						{{ core()->getConfigData('sales.payment_methods.'.$paymentMethod.'.title') }}
+					</p>
+
+					<p class="text-sm text-zinc-700">
+						{!! nl2br(e($paymentDetails)) !!}
+					</p>
+				</div>
+			@endif
+
 			{{ view_render_event('bagisto.shop.checkout.success.continue-shopping.before', ['order' => $order]) }}
 
 			<a href="{{ route('shop.home.index') }}">
