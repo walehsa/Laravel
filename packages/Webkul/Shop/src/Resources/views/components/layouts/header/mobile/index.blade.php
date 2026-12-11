@@ -422,121 +422,84 @@
         type="text/x-template"
         id="v-mobile-category-template"
     >
-            <!-- Wrapper with transition effects -->
-    <div class="relative h-full overflow-hidden">
-        <!-- Sliding container -->
+        <div class="relative h-full overflow-hidden">
             <div
-                class="flex h-full transition-transform duration-300"
-                :class="{
-                        'ltr:translate-x-0 rtl:translate-x-0': currentViewLevel !== 'third',
-                        'ltr:-translate-x-full rtl:translate-x-full': currentViewLevel === 'third'
-                }"
+                class="aq-m-slide h-full overflow-auto"
+                :class="dir"
+                :key="path.length + ':' + (current ? current.id : 0)"
             >
-            <!-- First level view -->
-            <div class="shrink-0 w-full h-full px-6 overflow-auto">
-                <div class="py-4">
-                        <div
-                            v-for="category in categories"
-                            :key="category.id"
-                            :class="{'mb-2': category.children && category.children.length}"
-                        >
-                        <div class="flex items-center justify-between py-2 transition-colors duration-200 cursor-pointer">
-                            <a
-                                class="line-clamp-2 min-w-0 text-base font-medium text-black wrap-anywhere"
-                                :href="category.url"
-                                :title="category.name"
-                            >
-                                @{{ category.name }}
-                            </a>
-                        </div>
-
-                        <!-- Second Level Categories -->
-                            <div v-if="category.children && category.children.length" >
-                                <div
-                                    v-for="secondLevelCategory in category.children"
-                                    :key="secondLevelCategory.id"
-                                >
-                                    <div
-                                        class="flex items-center justify-between py-2 transition-colors duration-200 cursor-pointer"
-                                        @click="showThirdLevel(secondLevelCategory, category, $event)"
-                                    >
-                                    <a
-                                        class="line-clamp-2 min-w-0 text-sm font-normal wrap-anywhere"
-                                        :href="secondLevelCategory.url"
-                                        :title="secondLevelCategory.name"
-                                    >
-                                        @{{ secondLevelCategory.name }}
-                                    </a>
-
-                                        <span
-                                            v-if="secondLevelCategory.children && secondLevelCategory.children.length"
-                                            class="icon-arrow-right rtl:icon-arrow-left"
-                                        ></span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Third level view -->
                 <div
-                    class="shrink-0 w-full h-full"
-                    v-if="currentViewLevel === 'third'"
+                    class="flex items-center gap-3 px-6 py-4 border-b border-gray-200"
+                    v-if="current"
                 >
-                <div class="px-6 py-4 border-b border-gray-200">
-                        <button
-                            @click="goBackToMainView"
-                            class="flex items-center justify-center gap-2 focus:outline-hidden"
-                            aria-label="Go back"
-                        >
-                        <span class="text-lg icon-arrow-left rtl:icon-arrow-right"></span>
-                        <div class="text-base font-medium text-black">
-                            @lang('shop::app.components.layouts.header.mobile.back-button')
-                        </div>
-                    </button>
+                    <button
+                        type="button"
+                        class="text-lg icon-arrow-left rtl:icon-arrow-right focus:outline-hidden"
+                        aria-label="Go back"
+                        @click="back"
+                    ></button>
+
+                    <a
+                        class="min-w-0 text-base font-medium text-black wrap-anywhere"
+                        :href="current.url"
+                    >@{{ current.name }}</a>
                 </div>
 
-                <!-- Third Level Content -->
-                <div class="px-6 py-4">
-                        <div
-                            v-for="thirdLevelCategory in currentSecondLevelCategory?.children"
-                            :key="thirdLevelCategory.id"
-                            class="mb-2"
+                <div class="px-6 py-2">
+                    <template v-for="item in items">
+                        <button
+                            type="button"
+                            class="flex w-full items-center justify-between gap-2 py-3 text-left text-base text-black"
+                            v-if="item.children && item.children.length"
+                            @click="go(item)"
                         >
-                            <a
-                                class="line-clamp-2 py-2 text-sm transition-colors duration-200 wrap-anywhere"
-                                :href="thirdLevelCategory.url"
-                                :title="thirdLevelCategory.name"
-                            >
-                                @{{ thirdLevelCategory.name }}
-                            </a>
-                    </div>
+                            <span class="min-w-0 wrap-anywhere">@{{ item.name }}</span>
+                            <span class="icon-arrow-right rtl:icon-arrow-left"></span>
+                        </button>
+
+                        <a
+                            class="flex w-full items-center py-3 text-base text-black wrap-anywhere"
+                            :href="item.url"
+                            v-else
+                        >@{{ item.name }}</a>
+                    </template>
                 </div>
             </div>
         </div>
-    </div>
     </script>
 
     <script type="module">
+        if (! document.getElementById('aq-m-style')) {
+            const st = document.createElement('style');
+            st.id = 'aq-m-style';
+            st.textContent = '.aq-m-slide.aq-in-right{animation:aq-m-right .28s ease-out}.aq-m-slide.aq-in-left{animation:aq-m-left .28s ease-out}@keyframes aq-m-right{from{transform:translateX(100%);opacity:.4}to{transform:translateX(0);opacity:1}}@keyframes aq-m-left{from{transform:translateX(-100%);opacity:.4}to{transform:translateX(0);opacity:1}}';
+            document.head.appendChild(st);
+        }
+
         app.component('v-mobile-category', {
             template: '#v-mobile-category-template',
 
             data() {
                 return {
                     categories: [],
-                    currentViewLevel: 'main',
-                    currentSecondLevelCategory: null,
-                    currentParentCategory: null
+                    path: [],
+                    dir: '',
                 }
             },
 
             computed: {
                 /**
-                 * The height the menu fills: the window's, less the 61px header below 920px wide.
+                 * The category whose children are shown, or null on the top level.
                  */
-                getCurrentScreenHeight() {
-                    return window.innerHeight - (window.innerWidth < 920 ? 61 : 0) + 'px';
+                current() {
+                    return this.path.length ? this.path[this.path.length - 1] : null;
+                },
+
+                /**
+                 * The categories listed in the menu right now.
+                 */
+                items() {
+                    return this.current ? this.current.children : this.categories;
                 },
 
                 /**
@@ -584,27 +547,20 @@
                 },
 
                 /**
-                 * Show the children of a second-level category that has some, instead of following its link.
+                 * Open a subcategory, sliding it in from the right.
                  */
-                showThirdLevel(secondLevelCategory, parentCategory, event) {
-                    if (secondLevelCategory.children && secondLevelCategory.children.length) {
-                        this.currentSecondLevelCategory = secondLevelCategory;
-                        this.currentParentCategory = parentCategory;
-                        this.currentViewLevel = 'third';
-
-                        if (event) {
-                            event.preventDefault();
-                            event.stopPropagation();
-                        }
-                    }
+                go(item) {
+                    this.dir = 'aq-in-right';
+                    this.path.push(item);
                 },
 
                 /**
-                 * Go back to the top level of the category menu.
+                 * Go up one level, sliding back in from the left.
                  */
-                goBackToMainView() {
-                    this.currentViewLevel = 'main';
-                }
+                back() {
+                    this.dir = 'aq-in-left';
+                    this.path.pop();
+                },
             },
         });
 
@@ -616,7 +572,8 @@
                  * Return the category menu to its top level when the drawer closes.
                  */
                 onDrawerClose() {
-                    this.$refs.mobileCategory.currentViewLevel = 'main';
+                    this.$refs.mobileCategory.dir = '';
+                    this.$refs.mobileCategory.path = [];
                 }
             },
         });
