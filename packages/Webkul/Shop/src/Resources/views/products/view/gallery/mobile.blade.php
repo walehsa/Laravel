@@ -53,6 +53,7 @@
                     <template v-else>
                         <img
                             class="aspect-square max-h-full w-full max-w-full select-none transition-transform duration-300 ease-in-out"
+                            style="object-fit:contain;max-height:100vh"
                             :src="media.large_image_url"
                             :alt="media.alt"
                             v-on:error="onMediaError($event)"

@@ -15,7 +15,7 @@ class Small
         $url = url()->current();
 
         return match (true) {
-            Str::contains($url, '/products') => $image->contain(100, 100, '#ffffff'),
+            Str::contains($url, '/products') => $image->scale(92, 92)->contain(100, 100, '#ffffff'),
             Str::contains($url, '/categories') => $image->cover(80, 80),
             Str::contains($url, '/attribute-options') => $image->cover(60, 60),
             default => $image->cover(768, 280),

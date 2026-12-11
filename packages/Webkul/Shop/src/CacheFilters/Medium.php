@@ -15,7 +15,7 @@ class Medium
         $url = url()->current();
 
         return match (true) {
-            Str::contains($url, '/products') => $image->contain(350, 360, '#ffffff'),
+            Str::contains($url, '/products') => $image->scale(322, 331)->contain(350, 360, '#ffffff'),
             Str::contains($url, '/categories') => $image->cover(110, 110),
             Str::contains($url, '/attribute-options') => $image->cover(210, 210),
             default => $image->cover(1024, 372),

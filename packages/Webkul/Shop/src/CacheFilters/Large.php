@@ -15,7 +15,7 @@ class Large
         $url = url()->current();
 
         return match (true) {
-            Str::contains($url, '/products') => $image->contain(560, 610, '#ffffff'),
+            Str::contains($url, '/products') => $image->scale(515, 561)->contain(560, 610, '#ffffff'),
             Str::contains($url, '/categories') => $image->cover(165, 165),
             Str::contains($url, '/attribute-options') => $image->cover(330, 330),
             default => $image->cover(1280, 467),

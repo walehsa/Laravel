@@ -45,7 +45,9 @@ class ImageUrlBuilder
             return null;
         }
 
-        return url($route.'/'.$this->templateRegistry->qualify($template).'/'.$path);
+        $suffix = in_array($template, ['small', 'medium', 'large'], true) ? '?v=2' : '';
+
+        return url($route.'/'.$this->templateRegistry->qualify($template).'/'.$path).$suffix;
     }
 
     /**
