@@ -2,6 +2,7 @@
 
 use Webkul\Shipping\Carriers\FlatRate;
 use Webkul\Shipping\Carriers\Free;
+use Webkul\Shipping\Carriers\NovaPoshta;
 
 return [
     'flatrate' => [
@@ -21,5 +22,14 @@ return [
         'active' => true,
         'default_rate' => '0',
         'class' => Free::class,
+    ],
+
+    'novaposhta' => [
+        'code' => 'novaposhta',
+        'title' => 'Нова Пошта',
+        'description' => 'Доставка у відділення або поштомат. Вартість — за тарифами Нової Пошти.',
+        'active' => true,
+        'default_rate' => '0',
+        'class' => NovaPoshta::class,
     ],
 ];

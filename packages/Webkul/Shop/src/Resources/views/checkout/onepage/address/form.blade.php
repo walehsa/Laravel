@@ -116,6 +116,84 @@
                 {!! view_render_event('bagisto.shop.checkout.onepage.address.form.vat_id.after') !!}
             </template>
 
+            <!-- Nova Poshta picker -->
+            <div style="border:1px solid #bfdbfe;background:#eff6ff;border-radius:12px;padding:14px 16px;margin:16px 0">
+                <p style="font-weight:600;margin:0 0 4px">Нова Пошта: оберіть відділення</p>
+
+                <p style="font-size:13px;color:#52525b;margin:0 0 10px">
+                    Почніть вводити місто, потім оберіть відділення або поштомат: поля адреси заповняться самі.
+                </p>
+
+                <div style="position:relative">
+                    <input
+                        type="text"
+                        v-model="np.cityQuery"
+                        placeholder="Місто, наприклад Львів"
+                        autocomplete="off"
+                        style="width:100%;border:1px solid #d4d4d8;border-radius:8px;padding:10px 12px;background:#fff"
+                        @input="onCityInput"
+                        @focus="np.showCities = np.cities.length > 0"
+                        @blur="hideCities"
+                    >
+
+                    <ul
+                        v-if="np.showCities && np.cities.length"
+                        style="position:absolute;z-index:30;left:0;right:0;top:100%;margin:2px 0 0;padding:4px 0;list-style:none;background:#fff;border:1px solid #d4d4d8;border-radius:8px;max-height:240px;overflow:auto;box-shadow:0 6px 18px rgba(0,0,0,.12)"
+                    >
+                        <li
+                            v-for="city in np.cities"
+                            style="padding:8px 12px;cursor:pointer"
+                            @mousedown.prevent="pickCity(city)"
+                        >
+                            @{{ city.full_name }}
+                        </li>
+                    </ul>
+                </div>
+
+                <div
+                    v-if="np.city"
+                    style="position:relative;margin-top:8px"
+                >
+                    <input
+                        type="text"
+                        v-model="np.warehouseQuery"
+                        placeholder="Номер відділення або вулиця"
+                        autocomplete="off"
+                        style="width:100%;border:1px solid #d4d4d8;border-radius:8px;padding:10px 12px;background:#fff"
+                        @input="onWarehouseInput"
+                        @focus="openWarehouses"
+                        @blur="hideWarehouses"
+                    >
+
+                    <ul
+                        v-if="np.showWarehouses"
+                        style="position:absolute;z-index:30;left:0;right:0;top:100%;margin:2px 0 0;padding:4px 0;list-style:none;background:#fff;border:1px solid #d4d4d8;border-radius:8px;max-height:260px;overflow:auto;box-shadow:0 6px 18px rgba(0,0,0,.12)"
+                    >
+                        <li
+                            v-if="np.loading"
+                            style="padding:8px 12px;color:#71717a"
+                        >
+                            Завантаження...
+                        </li>
+
+                        <li
+                            v-else-if="! np.warehouses.length"
+                            style="padding:8px 12px;color:#71717a"
+                        >
+                            Нічого не знайдено
+                        </li>
+
+                        <li
+                            v-for="warehouse in np.warehouses"
+                            style="padding:8px 12px;cursor:pointer"
+                            @mousedown.prevent="pickWarehouse(warehouse)"
+                        >
+                            @{{ warehouse.name }}
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
             @php
                 $streetLines = \Webkul\Customer\Facades\AddressSettings::streetLines();
 
@@ -356,6 +434,19 @@
                     countries: [],
 
                     states: null,
+
+                    np: {
+                        cityQuery: '',
+                        cities: [],
+                        city: null,
+                        showCities: false,
+                        warehouseQuery: '',
+                        warehouses: [],
+                        showWarehouses: false,
+                        loading: false,
+                        cityTimer: null,
+                        warehouseTimer: null,
+                    },
                 }
             },
 
@@ -386,6 +477,146 @@
                             this.states = response.data.data;
                         })
                         .catch(() => {});
+                },
+
+                setField(key, value) {
+                    const input = document.getElementById(this.controlName + '_' + key);
+
+                    if (! input) {
+                        return;
+                    }
+
+                    input.value = value;
+
+                    input.dispatchEvent(new Event('input', { bubbles: true }));
+
+                    input.dispatchEvent(new Event('change', { bubbles: true }));
+                },
+
+                onCityInput() {
+                    this.np.city = null;
+
+                    this.np.warehouses = [];
+
+                    this.np.warehouseQuery = '';
+
+                    clearTimeout(this.np.cityTimer);
+
+                    if (this.np.cityQuery.trim().length < 2) {
+                        this.np.cities = [];
+
+                        this.np.showCities = false;
+
+                        return;
+                    }
+
+                    this.np.cityTimer = setTimeout(() => {
+                        this.$axios.get("{{ route('shop.api.nova_poshta.cities') }}", { params: { q: this.np.cityQuery.trim() } })
+                            .then(response => {
+                                this.np.cities = response.data.data;
+
+                                this.np.showCities = true;
+                            })
+                            .catch(() => {});
+                    }, 300);
+                },
+
+                hideCities() {
+                    setTimeout(() => this.np.showCities = false, 150);
+                },
+
+                pickCity(city) {
+                    this.np.city = city;
+
+                    this.np.cityQuery = city.full_name;
+
+                    this.np.showCities = false;
+
+                    this.np.warehouseQuery = '';
+
+                    this.setField('city', city.name);
+
+                    if (document.getElementById(this.controlName + '_address_0')?.value) {
+                        this.setField('address_0', '');
+                    }
+
+                    if (this.countries.some(country => country.code === 'UA')) {
+                        this.selectedCountry = 'UA';
+                    }
+
+                    if (city.region) {
+                        this.$nextTick(() => {
+                            if (! this.haveStates) {
+                                this.selectedState = city.region + ' обл.';
+                            }
+                        });
+                    }
+
+                    this.loadWarehouses();
+                },
+
+                onWarehouseInput() {
+                    clearTimeout(this.np.warehouseTimer);
+
+                    this.np.warehouseTimer = setTimeout(() => this.loadWarehouses(), 300);
+                },
+
+                openWarehouses() {
+                    this.np.showWarehouses = true;
+
+                    if (! this.np.warehouses.length) {
+                        this.loadWarehouses();
+                    }
+                },
+
+                hideWarehouses() {
+                    setTimeout(() => this.np.showWarehouses = false, 150);
+                },
+
+                loadWarehouses() {
+                    if (! this.np.city) {
+                        return;
+                    }
+
+                    this.np.loading = true;
+
+                    this.np.showWarehouses = true;
+
+                    this.$axios.get("{{ route('shop.api.nova_poshta.warehouses') }}", { params: { city: this.np.city.ref, q: this.np.warehouseQuery.trim() } })
+                        .then(response => {
+                            this.np.warehouses = response.data.data;
+                        })
+                        .catch(() => {
+                            this.np.warehouses = [];
+                        })
+                        .finally(() => {
+                            this.np.loading = false;
+                        });
+                },
+
+                pickWarehouse(warehouse) {
+                    const parts = warehouse.name.match(/^(Відділення|Поштомат)[^№]*№\s*(\d+)[^:]*:\s*(.+)$/);
+
+                    const short = parts ? parts[1] + ' ' + parts[2] + ', ' + parts[3] : warehouse.name;
+
+                    const address = short
+                        .replace(/№\s*/g, '')
+                        .replace(/\s*:\s*/g, ', ')
+                        .replace(/[^a-zA-Z0-9\s.\/*',()\-Ѐ-ӿ]/g, '')
+                        .replace(/\s+/g, ' ')
+                        .trim()
+                        .substring(0, 60)
+                        .trim();
+
+                    this.np.warehouseQuery = warehouse.name;
+
+                    this.np.showWarehouses = false;
+
+                    this.setField('address_0', address);
+
+                    if (warehouse.postcode) {
+                        this.setField('postcode', warehouse.postcode);
+                    }
                 },
             }
         });

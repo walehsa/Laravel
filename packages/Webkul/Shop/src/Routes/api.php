@@ -7,6 +7,7 @@ use Webkul\Shop\Http\Controllers\API\CategoryController;
 use Webkul\Shop\Http\Controllers\API\CompareController;
 use Webkul\Shop\Http\Controllers\API\CoreController;
 use Webkul\Shop\Http\Controllers\API\CustomerController;
+use Webkul\Shop\Http\Controllers\API\NovaPoshtaController;
 use Webkul\Shop\Http\Controllers\API\OnepageController;
 use Webkul\Shop\Http\Controllers\API\ProductController;
 use Webkul\Shop\Http\Controllers\API\ReviewController;
@@ -87,6 +88,12 @@ Route::group(['prefix' => 'api'], function () {
         Route::delete('coupon', 'destroyCoupon')->name('shop.api.checkout.cart.coupon.remove');
 
         Route::get('cross-sell', 'crossSellProducts')->name('shop.api.checkout.cart.cross_sell.index');
+    });
+
+    Route::controller(NovaPoshtaController::class)->prefix('nova-poshta')->middleware('throttle:60,1')->group(function () {
+        Route::get('cities', 'cities')->name('shop.api.nova_poshta.cities');
+
+        Route::get('warehouses', 'warehouses')->name('shop.api.nova_poshta.warehouses');
     });
 
     Route::controller(OnepageController::class)->prefix('checkout/onepage')->group(function () {
