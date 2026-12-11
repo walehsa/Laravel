@@ -58,6 +58,58 @@
                     <!-- Drawer Content -->
                     <x-slot:content class="p-0!">
                         <div class="grid p-4 pt-2">
+                            @if (
+                                config('novaposhta.api_key')
+                                && count(config('novaposhta.sender_points', []))
+                            )
+                                <!-- Nova Poshta Waybill -->
+                                <div style="border:1px solid #bfdbfe;background:#eff6ff;border-radius:10px;padding:14px 16px;margin-bottom:16px">
+                                    <p style="font-weight:600;margin:0 0 10px;color:#1e293b">Нова Пошта: створити ТТН</p>
+
+                                    <div style="display:grid;gap:10px">
+                                        <label style="display:grid;gap:4px;color:#334155;font-size:13px">
+                                            Звідки відправляємо
+                                            <select v-model="np.point" style="border:1px solid #cbd5e1;border-radius:6px;padding:8px;background:#fff;color:#0f172a">
+                                                <option v-for="(point, index) in np.points" :value="index">@{{ point.label }}</option>
+                                            </select>
+                                        </label>
+
+                                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+                                            <label style="display:grid;gap:4px;color:#334155;font-size:13px">
+                                                Вага, кг
+                                                <input type="number" step="0.1" min="0.1" v-model="np.weight" style="border:1px solid #cbd5e1;border-radius:6px;padding:8px;background:#fff;color:#0f172a">
+                                            </label>
+
+                                            <label style="display:grid;gap:4px;color:#334155;font-size:13px">
+                                                Доставку платить
+                                                <select v-model="np.payer" style="border:1px solid #cbd5e1;border-radius:6px;padding:8px;background:#fff;color:#0f172a">
+                                                    <option value="Recipient">Отримувач</option>
+                                                    <option value="Sender">Відправник (я)</option>
+                                                </select>
+                                            </label>
+                                        </div>
+
+                                        <label style="display:flex;align-items:center;gap:8px;color:#334155;font-size:13px">
+                                            <input type="checkbox" v-model="np.cod">
+                                            Післяплата: Нова Пошта збере {{ core()->formatBasePrice($order->base_grand_total) }} з отримувача
+                                        </label>
+
+                                        <button
+                                            type="button"
+                                            class="secondary-button"
+                                            :disabled="np.loading"
+                                            @click="createWaybill"
+                                        >
+                                            @{{ np.loading ? 'Створюю ТТН...' : 'Створити ТТН' }}
+                                        </button>
+
+                                        <p v-if="np.message" :style="{ color: np.ok ? '#15803d' : '#b91c1c', fontSize: '13px', margin: 0 }">
+                                            @{{ np.message }}
+                                        </p>
+                                    </div>
+                                </div>
+                            @endif
+
                             <div class="grid grid-cols-2 gap-x-5">
                                 <!-- Carrier Name -->
                                 <x-admin::form.control-group>
@@ -322,10 +374,63 @@
         data() {
             return {
                 source: "",
+
+                np: {
+                    points: @json(config('novaposhta.sender_points', [])),
+                    point: 0,
+                    weight: '1',
+                    payer: 'Recipient',
+                    cod: @json($order->payment?->method === 'cashondelivery'),
+                    loading: false,
+                    message: '',
+                    ok: false,
+                },
             };
         },
 
         methods: {
+            setNpField(id, value) {
+                const input = document.getElementById(id);
+
+                if (! input) {
+                    return;
+                }
+
+                input.value = value;
+
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+            },
+
+            createWaybill() {
+                this.np.loading = true;
+
+                this.np.message = '';
+
+                this.$axios.post("{{ route('admin.sales.novaposhta.waybill.store', $order->id) }}", {
+                        point: this.np.point,
+                        weight: this.np.weight,
+                        payer: this.np.payer,
+                        cod: this.np.cod ? 1 : 0,
+                    })
+                    .then(response => {
+                        this.np.ok = true;
+
+                        this.np.message = 'ТТН створено: ' + response.data.number + '. Номер підставлено в поле нижче, натисніть «Створити відправлення».';
+
+                        this.setNpField('shipment[carrier_title]', 'Нова Пошта');
+
+                        this.setNpField('shipment[track_number]', response.data.number);
+                    })
+                    .catch(error => {
+                        this.np.ok = false;
+
+                        this.np.message = error.response?.data?.message ?? 'Не вдалося створити ТТН.';
+                    })
+                    .finally(() => {
+                        this.np.loading = false;
+                    });
+            },
+
             onSourceChange() {
                 this.setOriginalQuantityToAllShipmentInputElements();
             },

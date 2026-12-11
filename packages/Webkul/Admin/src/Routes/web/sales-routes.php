@@ -6,6 +6,7 @@ use Webkul\Admin\Http\Controllers\Sales\BookingProductController;
 use Webkul\Admin\Http\Controllers\Sales\CartController;
 use Webkul\Admin\Http\Controllers\Sales\EUWithdrawalController;
 use Webkul\Admin\Http\Controllers\Sales\InvoiceController;
+use Webkul\Admin\Http\Controllers\Sales\NovaPoshtaWaybillController;
 use Webkul\Admin\Http\Controllers\Sales\OrderController;
 use Webkul\Admin\Http\Controllers\Sales\RefundController;
 use Webkul\Admin\Http\Controllers\Sales\RMA\CustomFieldController;
@@ -74,6 +75,8 @@ Route::prefix('sales')->group(function () {
     /**
      * Shipments routes.
      */
+    Route::post('novaposhta/waybill/{order_id}', [NovaPoshtaWaybillController::class, 'store'])->name('admin.sales.novaposhta.waybill.store');
+
     Route::controller(ShipmentController::class)->prefix('shipments')->group(function () {
         Route::get('', 'index')->name('admin.sales.shipments.index');
 

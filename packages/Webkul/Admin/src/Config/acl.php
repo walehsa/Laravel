@@ -114,6 +114,11 @@ return [
         'route' => 'admin.sales.shipments.store',
         'sort' => 2,
     ], [
+        'key' => 'sales.shipments.novaposhta',
+        'name' => 'admin::app.acl.create',
+        'route' => 'admin.sales.novaposhta.waybill.store',
+        'sort' => 3,
+    ], [
         'key' => 'sales.refunds',
         'name' => 'admin::app.acl.refunds',
         'route' => 'admin.sales.refunds.index',

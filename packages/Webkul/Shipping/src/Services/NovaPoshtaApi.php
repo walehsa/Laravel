@@ -95,6 +95,67 @@ class NovaPoshtaApi
     }
 
     /**
+     * Find a city reference by its exact name, preferring the given region.
+     */
+    public function findCityRef(string $name, string $region = ''): ?string
+    {
+        $cities = $this->searchCities($name, 20);
+
+        $regionWord = mb_strtolower(trim(str_replace('обл.', '', $region)));
+
+        foreach ($cities as $city) {
+            $sameName = mb_strtolower($city['name']) === mb_strtolower(trim($name));
+
+            $sameRegion = $regionWord === '' || str_contains(mb_strtolower($city['region']), $regionWord);
+
+            if ($sameName && $sameRegion) {
+                return $city['ref'];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Find a warehouse or parcel locker reference by its number and kind.
+     */
+    public function findWarehouseRef(string $cityRef, string $number, string $category): ?string
+    {
+        $data = $this->request('AddressGeneral', 'getWarehouses', [
+            'CityRef' => $cityRef,
+            'FindByString' => $number,
+            'Limit' => '200',
+            'Language' => 'UA',
+        ]);
+
+        foreach ($data as $warehouse) {
+            if (
+                (string) ($warehouse['Number'] ?? '') === $number
+                && ($warehouse['CategoryOfWarehouse'] ?? '') === $category
+            ) {
+                return $warehouse['Ref'];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Call the API with the shop's private key and return the full answer.
+     */
+    public function call(string $model, string $method, array $properties): array
+    {
+        $response = Http::timeout(20)->post(self::ENDPOINT, [
+            'apiKey' => (string) config('novaposhta.api_key'),
+            'modelName' => $model,
+            'calledMethod' => $method,
+            'methodProperties' => $properties,
+        ]);
+
+        return $response->json() ?? ['success' => false, 'data' => [], 'errors' => ['Немає відповіді від Нової Пошти']];
+    }
+
+    /**
      * Send a keyless request to the Nova Poshta API and return its data.
      */
     protected function request(string $model, string $method, array $properties): array
