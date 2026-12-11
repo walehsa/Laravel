@@ -119,7 +119,31 @@ class ImageCacheController extends Controller
             abort(404, 'Unable to process image.');
         }
 
+        $this->storeCut($template, $filename, $content);
+
         return $this->buildResponse($content);
+    }
+
+    /**
+     * Keep a cut of a core template as a plain file under public/cache, so the web server serves it the next time
+     * without running PHP.
+     */
+    protected function storeCut(string $template, string $filename, string $content): void
+    {
+        if (! in_array($template, ['small', 'medium', 'large'], true) || str_contains($filename, '..')) {
+            return;
+        }
+
+        $target = public_path('cache/'.$template.'/'.ltrim($filename, '/'));
+
+        try {
+            if (! is_dir(dirname($target))) {
+                mkdir(dirname($target), 0775, true);
+            }
+
+            file_put_contents($target, $content);
+        } catch (Throwable) {
+        }
     }
 
     /**
