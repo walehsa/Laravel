@@ -64,8 +64,8 @@
             {{ $t('Введіть розміри басейну, і ми порахуємо його об’єм та підкажемо, скільки препаратів потрібно на місяць. Одразу можна перейти до покупки.', 'Введите размеры бассейна, и мы посчитаем его объём и подскажем, сколько препаратов нужно на месяц. Сразу можно перейти к покупке.') }}
         </p>
 
-        <div style="display:grid;grid-template-columns:minmax(260px,380px) 1fr;gap:28px;align-items:start" class="aq-calc-grid">
-            <div style="border:1px solid #e5e7eb;border-radius:12px;padding:18px;background:#fff">
+        <div style="display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start">
+            <div style="flex:1 1 280px;max-width:420px;box-sizing:border-box;border:1px solid #e5e7eb;border-radius:12px;padding:18px;background:#fff">
                 <label style="display:block;font-weight:600;margin-bottom:6px">{{ $t('Форма басейну', 'Форма бассейна') }}</label>
 
                 <select id="c-shape" style="width:100%;padding:9px 10px;border:1px solid #d4d4d8;border-radius:8px;margin-bottom:14px">
@@ -85,7 +85,15 @@
                 </div>
 
                 <label style="display:block;font-weight:600;margin-bottom:6px">{{ $t('Середня глибина, м', 'Средняя глубина, м') }}</label>
-                <input id="c-depth" type="number" min="0" step="0.1" value="1.5" style="width:100%;padding:9px 10px;border:1px solid #d4d4d8;border-radius:8px">
+                <input id="c-depth" type="number" min="0" step="0.1" value="1.5" style="width:100%;padding:9px 10px;border:1px solid #d4d4d8;border-radius:8px;margin-bottom:14px">
+
+                <label style="display:block;font-weight:600;margin-bottom:6px">{{ $t('На який період розрахувати', 'На какой период рассчитать') }}</label>
+                <select id="c-period" style="width:100%;padding:9px 10px;border:1px solid #d4d4d8;border-radius:8px">
+                    <option value="1">{{ $t('1 місяць', '1 месяц') }}</option>
+                    <option value="2">{{ $t('2 місяці', '2 месяца') }}</option>
+                    <option value="3">{{ $t('3 місяці', '3 месяца') }}</option>
+                    <option value="5">{{ $t('Сезон (5 місяців)', 'Сезон (5 месяцев)') }}</option>
+                </select>
 
                 <div style="margin-top:18px;padding:14px;border-radius:10px;background:#e3f3fa;color:#0a78a8">
                     <div style="font-size:13px">{{ $t('Об’єм води', 'Объём воды') }}</div>
@@ -93,7 +101,7 @@
                 </div>
             </div>
 
-            <div id="c-result">
+            <div id="c-result" style="flex:2 1 340px;min-width:0">
                 <div id="c-cards"></div>
 
                 <div id="c-footer" style="display:none;position:sticky;bottom:12px;border:1px solid #0a78a8;border-radius:12px;padding:14px 18px;background:#fff;box-shadow:0 6px 18px rgba(0,0,0,.12)">
@@ -110,9 +118,7 @@
         </p>
     </div>
 
-    <style>
-        @media (max-width: 860px) { .aq-calc-grid { grid-template-columns: 1fr !important; } }
-    </style>
+
 
     <script>
         (() => {
@@ -128,7 +134,8 @@
             const cartPage = @json(route('shop.checkout.cart.index'));
             const $ = (id) => document.getElementById(id);
             const T = {
-                monthNeed: ru ? 'Нужно на месяц' : 'Потрібно на місяць',
+                need: ru ? 'Нужно на' : 'Потрібно на',
+                month1: ru ? 'месяц' : 'місяць',
                 enough: ru ? 'хватит примерно на' : 'вистачить приблизно на',
                 months: ru ? 'мес.' : 'міс.',
                 empty: ru ? 'Введите размеры бассейна.' : 'Введіть розміри басейну.',
@@ -203,6 +210,8 @@
                 $('c-length-label').textContent = shape === 'round' ? (ru ? 'Диаметр, м' : 'Діаметр, м') : (ru ? 'Длина, м' : 'Довжина, м');
 
                 const v = volume();
+                const periodValue = parseInt($('c-period').value, 10) || 1;
+                const periodLabel = periodValue === 1 ? T.month1 : periodValue + ' ' + T.months;
 
                 $('c-volume').textContent = fmt(v);
 
@@ -221,7 +230,9 @@
                 Object.keys(data).forEach((key) => {
                     const prep = data[key];
                     const isItem = prep.kind === 'item';
-                    const need = isItem ? 0 : v * prep.perM3;
+                    const monthly = isItem ? 0 : v * prep.perM3;
+                    const period = parseInt($('c-period').value, 10) || 1;
+                    const need = monthly * period;
                     const unit = prep.unit === 'l' ? T.l : (prep.unit === 'pc' ? T.pcs : T.kg);
                     const rec = recommend(prep.packs, need);
                     const prev = state[key];
@@ -230,7 +241,7 @@
                         checked: prev ? prev.checked : (! prep.extra && key !== 'c90'),
                         index: rec.index,
                         qty: prep.kind === 'item' && prev ? prev.qty : rec.qty,
-                        need,
+                        need: monthly,
                     };
 
                     const st = state[key];
@@ -247,12 +258,12 @@
                         + '<input type="checkbox" data-aq-check="' + key + '"' + (st.checked ? ' checked' : '') + ' style="width:20px;height:20px;margin-top:2px;flex:none">'
                         + '<span><span style="display:block;font-weight:700;font-size:17px">' + prep.title + '</span>'
                         + '<span style="display:block;font-size:13px;color:#6b7280;margin:2px 0 6px">' + prep.how + '</span>'
-                        + (isItem ? '' : '<span style="display:block">' + T.monthNeed + ': <b>' + fmt(need) + ' ' + unit + '</b></span>') + '</span></label>'
+                        + (isItem ? '' : '<span style="display:block">' + T.need + ' ' + periodLabel + ': <b>' + fmt(need) + ' ' + unit + '</b></span>') + '</span></label>'
                         + '<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-top:12px">'
                         + (prep.packs.length > 1 ? '<div><div style="font-size:12px;color:#6b7280;margin-bottom:3px">' + T.pack + '</div><select data-aq-pack="' + key + '" style="padding:8px 10px;border:1px solid #d4d4d8;border-radius:8px;min-width:200px">' + options + '</select></div>' : '<select data-aq-pack="' + key + '" style="display:none">' + options + '</select>')
                         + '<div><div style="font-size:12px;color:#6b7280;margin-bottom:3px">' + T.qty + '</div><input type="number" min="1" step="1" value="' + st.qty + '" data-aq-qty="' + key + '" style="width:80px;padding:8px 10px;border:1px solid #d4d4d8;border-radius:8px"></div>'
                         + '<div style="flex:1;text-align:right"><div data-aq-line="' + key + '" style="font-size:18px;font-weight:700;color:#0a78a8">' + money(pack.price * st.qty) + '</div>'
-                        + '<div data-aq-months="' + key + '" style="font-size:12px;color:#6b7280">' + (isItem ? '' : T.enough + ' ' + fmt(pack.amount * st.qty / need) + ' ' + T.months) + '</div></div>'
+                        + '<div data-aq-months="' + key + '" style="font-size:12px;color:#6b7280">' + (isItem ? '' : T.enough + ' ' + fmt(pack.amount * st.qty / monthly) + ' ' + T.months) + '</div></div>'
                         + '</div>'
                         + '<div style="margin-top:6px"><a href="' + pack.url + '" data-aq-link="' + key + '" style="font-size:13px;color:#0a78a8">' + pack.name + '</a></div>'
                         + '</div>';
@@ -336,7 +347,7 @@
             document.addEventListener('change', (event) => {
                 const el = event.target;
 
-                if (el.id === 'c-shape') {
+                if (el.id === 'c-shape' || el.id === 'c-period') {
                     render();
                 } else if (el.dataset && el.dataset.aqCheck) {
                     state[el.dataset.aqCheck].checked = el.checked;
