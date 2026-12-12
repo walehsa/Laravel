@@ -38,7 +38,7 @@ class NovaPoshtaWaybill
 
         $sender = $this->resolveSender();
 
-        $point = $this->resolveSenderPoint((int) ($options['point'] ?? 0));
+        $point = $this->resolveSenderPoint((int) ($options['point'] ?? 0), $sender['counterparty']);
 
         $recipient = $this->resolveRecipient($order);
 
@@ -48,7 +48,7 @@ class NovaPoshtaWaybill
             'DateTime' => now()->format('d.m.Y'),
             'CargoType' => 'Parcel',
             'Weight' => (string) max(0.1, (float) ($options['weight'] ?? 1)),
-            'ServiceType' => 'WarehouseWarehouse',
+            'ServiceType' => $point['service'],
             'SeatsAmount' => '1',
             'Description' => $options['description'] ?: 'Товари для басейну',
             'Cost' => (string) max(1, (int) round($order->grand_total)),
@@ -120,14 +120,18 @@ class NovaPoshtaWaybill
     }
 
     /**
-     * Resolve a configured sender point to Nova Poshta city and warehouse references.
+     * Resolve a configured sender point to Nova Poshta city and address references.
      */
-    public function resolveSenderPoint(int $index): array
+    public function resolveSenderPoint(int $index, string $counterparty): array
     {
         $point = $this->senderPoints()[$index] ?? null;
 
         if (! $point) {
             throw new RuntimeException('Точку відправки не знайдено у налаштуваннях.');
+        }
+
+        if (($point['category'] ?? '') === 'Address') {
+            return $this->resolveSenderAddress($point, $counterparty);
         }
 
         $city = $this->api->findCityRef($point['city'], $point['region'] ?? '');
@@ -140,7 +144,28 @@ class NovaPoshtaWaybill
             throw new RuntimeException('Не вдалося знайти точку відправки «'.$point['label'].'» у Нової Пошти.');
         }
 
-        return ['city' => $city, 'warehouse' => $warehouse];
+        return ['city' => $city, 'warehouse' => $warehouse, 'service' => 'WarehouseWarehouse'];
+    }
+
+    /**
+     * Resolve a sender point that is a saved street address, picked up by a courier.
+     */
+    protected function resolveSenderAddress(array $point, string $counterparty): array
+    {
+        $answer = $this->api->call('Counterparty', 'getCounterpartyAddresses', [
+            'Ref' => $counterparty,
+            'CounterpartyProperty' => 'Sender',
+        ]);
+
+        $this->assertSuccess($answer);
+
+        foreach ($answer['data'] ?? [] as $address) {
+            if (($address['Description'] ?? '') === $point['address']) {
+                return ['city' => $address['CityRef'], 'warehouse' => $address['Ref'], 'service' => 'DoorsWarehouse'];
+            }
+        }
+
+        throw new RuntimeException('Адресу «'.$point['address'].'» не знайдено у збережених адресах кабінету Нової Пошти.');
     }
 
     /**

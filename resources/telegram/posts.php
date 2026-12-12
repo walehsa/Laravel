@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Posts for the AquaBass Telegram channel, sent in this order, one by one.
+ * Posts for the Blue Crystal Telegram channel, sent in this order, one by one.
  *
  * Each post: key (unique), title, text (Telegram HTML: <b>, <i>, <a>), products (product ids shown as links
  * under the text), links (extra [label, path]) and hashtags.

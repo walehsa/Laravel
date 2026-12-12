@@ -54,7 +54,7 @@
 
 <x-shop::layouts>
     <x-slot:title>
-        {{ $t('Калькулятор басейну — AquaBass', 'Калькулятор бассейна — AquaBass') }}
+        {{ $t('Калькулятор басейну — Blue Crystal', 'Калькулятор бассейна — Blue Crystal') }}
     </x-slot>
 
     <div class="container mt-8 px-15 max-lg:px-8" style="margin-bottom:50px" id="aq-calc">
