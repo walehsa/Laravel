@@ -13,6 +13,7 @@ class Availability
      */
     protected const COLORS = [
         'Готово до відправки' => ['#15803d', '#dcfce7'],
+        'Готово до відправки (в наявності)' => ['#15803d', '#dcfce7'],
         'В наявності' => ['#15803d', '#dcfce7'],
         'Під замовлення' => ['#b45309', '#fef3c7'],
         'Немає в наявності' => ['#b91c1c', '#fee2e2'],
@@ -46,9 +47,9 @@ class Availability
         } else {
             $inStock = (int) DB::table('product_inventories')->where('product_id', $productId)->sum('qty') > 0;
 
-            $name = $inStock ? 'В наявності' : 'Немає в наявності';
+            $name = $inStock ? 'Готово до відправки' : 'Немає в наявності';
 
-            $label = $locale === 'ru' ? ($inStock ? 'В наличии' : 'Нет в наличии') : $name;
+            $label = $locale === 'ru' ? ($inStock ? 'Готово к отправке' : 'Нет в наличии') : $name;
         }
 
         [$ink, $bg] = self::COLORS[$name] ?? ['#374151', '#f3f4f6'];

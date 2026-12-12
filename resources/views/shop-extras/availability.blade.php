@@ -20,15 +20,16 @@
     } else {
         $inStock = (int) \Illuminate\Support\Facades\DB::table('product_inventories')->where('product_id', $product->id)->sum('qty') > 0;
 
-        $availName = $inStock ? 'В наявності' : 'Немає в наявності';
+        $availName = $inStock ? 'Готово до відправки' : 'Немає в наявності';
 
         $availLabel = $availLocale === 'ru'
-            ? ($inStock ? 'В наличии' : 'Нет в наличии')
+            ? ($inStock ? 'Готово к отправке' : 'Нет в наличии')
             : $availName;
     }
 
     $availColors = [
         'Готово до відправки' => ['#15803d', '#dcfce7'],
+        'Готово до відправки (в наявності)' => ['#15803d', '#dcfce7'],
         'В наявності' => ['#15803d', '#dcfce7'],
         'Під замовлення' => ['#b45309', '#fef3c7'],
         'Немає в наявності' => ['#b91c1c', '#fee2e2'],
