@@ -69,7 +69,12 @@
                     @lang('shop::app.components.layouts.header.desktop.bottom.search')
                 </label>
 
-                <div class="icon-search pointer-events-none absolute top-2.5 flex items-center text-xl ltr:left-3 rtl:right-3"></div>
+                <button
+                    type="submit"
+                    class="icon-search absolute top-2.5 z-10 flex cursor-pointer items-center text-xl transition-all hover:opacity-70 ltr:left-3 rtl:right-3"
+                    aria-label="@lang('shop::app.components.layouts.header.desktop.bottom.submit')"
+                >
+                </button>
 
                 @php
                     $maxQueryLength = ((int) core()->getConfigData('search_engines.elastic.settings.max_query_length')) ?: 1000;
