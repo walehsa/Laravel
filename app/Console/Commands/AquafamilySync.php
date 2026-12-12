@@ -227,7 +227,7 @@ class AquafamilySync extends Command
     }
 
     /**
-     * Update price, availability and stock of an existing product and link it to the feed.
+     * Update ONLY price, availability and stock of an existing product and link it to the feed. Nothing else may change: photos, videos, texts, brand and characteristics are managed by hand.
      */
     protected function updateStock(ProductRepository $products, int $productId, array $offer): void
     {
@@ -235,28 +235,14 @@ class AquafamilySync extends Command
             'price' => $offer['price'],
             'special_price' => $offer['special_price'],
             'availability' => $offer['available'] ? self::AVAILABILITY['in_stock'] : self::AVAILABILITY['out_of_stock'],
-            'status' => 1,
             'channel' => 'default',
             'locale' => 'uk',
             'inventories' => [1 => $offer['available'] ? config('aquafamily.stock_qty') : 0],
         ];
 
-        $codes = ['price', 'special_price', 'availability', 'status'];
-
-        $hasBrand = DB::table('product_attribute_values')->where('product_id', $productId)->where('attribute_id', 25)->whereNotNull('integer_value')->exists();
-
-        if (! $hasBrand && ($brand = $this->brandOptionId($offer['vendor'] ?? ''))) {
-            $data['brand'] = $brand;
-
-            $codes[] = 'brand';
-        }
-
-        $specs = app(AquafamilySpecs::class)->valuesFor($offer['category'], $offer['description']);
-
-        $product = $products->update($data + $specs, $productId, array_merge($codes, array_keys($specs)));
+        $product = $products->update($data, $productId, ['price', 'special_price', 'availability']);
 
         app(ProductInventoryRepository::class)->saveInventories($data, $product);
-
         $this->link($productId, $product->sku);
 
         Event::dispatch('catalog.product.update.after', $product);
