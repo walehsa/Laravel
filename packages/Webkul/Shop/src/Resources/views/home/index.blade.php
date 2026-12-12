@@ -71,7 +71,11 @@
                 @endif
 
                 <!-- Render HTML -->
-                @if (! empty($data['html']))
+                @if (trim($data['html'] ?? '') === '@@recently-viewed@@')
+                    @include('shop-extras.recently-viewed')
+                @elseif (trim($data['html'] ?? '') === '@@reviews@@')
+                    @include('shop-extras.reviews')
+                @elseif (! empty($data['html']))
                     {!! bagisto_theme_storage()->resolveMarkup($data['html']) !!}
                 @endif
 

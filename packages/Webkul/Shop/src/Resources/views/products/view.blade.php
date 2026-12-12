@@ -317,6 +317,28 @@
 
                                 {!! view_render_event('bagisto.shop.products.name.after', ['product' => $product]) !!}
 
+                                <p class="mt-1 text-sm text-zinc-500" v-pre>
+                                    Код товару: {{ $product->sku }}
+                                </p>
+
+                                @push ('scripts')
+                                    <script>
+                                        (function () {
+                                            var item = @json((new \Webkul\Shop\Http\Resources\ProductCardResource($product))->resolve(request()));
+                                            var list = [];
+
+                                            try {
+                                                list = JSON.parse(localStorage.getItem('aq_recent') || '[]');
+                                            } catch (e) {}
+
+                                            list = list.filter(function (p) { return p.id !== item.id; });
+                                            list.unshift(item);
+
+                                            localStorage.setItem('aq_recent', JSON.stringify(list.slice(0, 12)));
+                                        })();
+                                    </script>
+                                @endpush
+
                                 <!-- Rating -->
                                 {!! view_render_event('bagisto.shop.products.rating.before', ['product' => $product]) !!}
 

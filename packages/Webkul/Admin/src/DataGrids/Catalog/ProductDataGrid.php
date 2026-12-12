@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Webkul\Admin\Exports\ProductDataGridExport;
 use Webkul\Attribute\Repositories\AttributeFamilyRepository;
+use Webkul\Category\Repositories\CategoryRepository;
 use Webkul\Core\Facades\ElasticSearch;
 use Webkul\DataGrid\DataGrid;
 use Webkul\Marketing\Repositories\SearchSynonymRepository;
@@ -111,6 +112,7 @@ class ProductDataGrid extends DataGrid
             'index' => 'sku',
             'label' => trans('admin::app.catalog.products.index.datagrid.sku'),
             'type' => 'string',
+            'searchable' => true,
             'filterable' => true,
             'sortable' => true,
         ]);
@@ -184,6 +186,11 @@ class ProductDataGrid extends DataGrid
             'label' => trans('admin::app.catalog.products.index.datagrid.category'),
             'type' => 'string',
             'filterable' => true,
+            'filterable_type' => 'dropdown',
+            'filterable_options' => collect(app(CategoryRepository::class)->getCategoryPaths(app()->getLocale()))
+                ->map(fn ($path) => ['label' => $path, 'value' => $path])
+                ->values()
+                ->toArray(),
         ]);
 
         $this->addColumn([

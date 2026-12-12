@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Services\AquafamilySpecs;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -179,6 +180,7 @@ class AquafamilySync extends Command
                 'price' => $price,
                 'special_price' => ($sale > 0 && $sale < $price) ? $sale : null,
                 'name' => trim((string) $node->name),
+                'vendor' => trim((string) $node->vendor),
                 'description' => (string) $node->description,
                 'pictures' => array_map('strval', iterator_to_array($node->picture, false)),
             ];
@@ -189,6 +191,39 @@ class AquafamilySync extends Command
         }
 
         return $offers;
+    }
+
+    /**
+     * Find or create the brand option for a feed vendor name and return its id.
+     */
+    protected function brandOptionId(string $vendor): ?int
+    {
+        $vendor = trim($vendor);
+
+        if ($vendor === '') {
+            return null;
+        }
+
+        $existing = DB::table('attribute_options')
+            ->where('attribute_id', 25)
+            ->whereRaw('lower(admin_name) = ?', [mb_strtolower($vendor)])
+            ->value('id');
+
+        if ($existing) {
+            return (int) $existing;
+        }
+
+        $id = DB::table('attribute_options')->insertGetId([
+            'attribute_id' => 25,
+            'admin_name' => $vendor,
+            'sort_order' => (int) DB::table('attribute_options')->where('attribute_id', 25)->max('sort_order') + 1,
+        ]);
+
+        foreach (['uk', 'ru'] as $locale) {
+            DB::table('attribute_option_translations')->insert(['attribute_option_id' => $id, 'locale' => $locale, 'label' => $vendor]);
+        }
+
+        return $id;
     }
 
     /**
@@ -206,7 +241,19 @@ class AquafamilySync extends Command
             'inventories' => [1 => $offer['available'] ? config('aquafamily.stock_qty') : 0],
         ];
 
-        $product = $products->update($data, $productId, ['price', 'special_price', 'availability', 'status']);
+        $codes = ['price', 'special_price', 'availability', 'status'];
+
+        $hasBrand = DB::table('product_attribute_values')->where('product_id', $productId)->where('attribute_id', 25)->whereNotNull('integer_value')->exists();
+
+        if (! $hasBrand && ($brand = $this->brandOptionId($offer['vendor'] ?? ''))) {
+            $data['brand'] = $brand;
+
+            $codes[] = 'brand';
+        }
+
+        $specs = app(AquafamilySpecs::class)->valuesFor($offer['category'], $offer['description']);
+
+        $product = $products->update($data + $specs, $productId, array_merge($codes, array_keys($specs)));
 
         app(ProductInventoryRepository::class)->saveInventories($data, $product);
 
@@ -270,6 +317,8 @@ class AquafamilySync extends Command
             'new' => 0,
             'featured' => 0,
             'availability' => $offer['available'] ? self::AVAILABILITY['in_stock'] : self::AVAILABILITY['out_of_stock'],
+            'brand' => $this->brandOptionId($offer['vendor'] ?? ''),
+            ...app(AquafamilySpecs::class)->valuesFor($offer['category'], $offer['description']),
             'channel' => 'default',
             'channels' => [1],
             'categories' => config('aquafamily.category_map')[$offer['category']],

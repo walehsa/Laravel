@@ -128,6 +128,10 @@
 
                 {!! view_render_event('bagisto.shop.components.products.card.name.after') !!}
 
+                <p class="text-sm text-zinc-500" v-if="product.sku">
+                    Код: @{{ product.sku }}
+                </p>
+
                 <!-- Pricing -->
                 {!! view_render_event('bagisto.shop.components.products.card.price.before') !!}
 
@@ -274,6 +278,10 @@
                 </p>
 
                 {!! view_render_event('bagisto.shop.components.products.card.name.after') !!}
+
+                <p class="text-sm text-zinc-500" v-if="product.sku">
+                    Код: @{{ product.sku }}
+                </p>
 
                 {!! view_render_event('bagisto.shop.components.products.card.price.before') !!}
 

@@ -566,9 +566,15 @@ class ProductRepository extends Repository
             if ($attribute->code == 'name') {
                 $synonyms = $this->searchSynonymRepository->getSynonymsByQuery(urldecode($params['name']));
 
-                $qb->where(function ($subQuery) use ($alias, $synonyms) {
+                $term = trim(urldecode($params['name']));
+
+                $qb->where(function ($subQuery) use ($alias, $synonyms, $term) {
                     foreach ($synonyms as $synonym) {
                         $subQuery->orWhere($alias.'.text_value', db_grammar()->caseInsensitiveLike(), '%'.$synonym.'%');
+                    }
+
+                    if ($term !== '') {
+                        $subQuery->orWhere('products.sku', db_grammar()->caseInsensitiveLike(), '%'.$term.'%');
                     }
                 });
             } elseif ($attribute->code == 'url_key') {
