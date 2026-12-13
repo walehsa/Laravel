@@ -65,6 +65,16 @@
         </div>
     @endif
 
+    <!-- Back one step on small screens (the full breadcrumb is hidden there) -->
+    @php($aqbChain = \App\Support\CategoryTiles::productChain((int) $product->id))
+    @if ($aqbChain)
+        <div class="px-4 pt-4 lg:hidden">
+            <a href="{{ route('shop.product_or_category.index', end($aqbChain)['slug']) }}" class="text-sm text-zinc-500">
+                &larr; {{ end($aqbChain)['name'] }}
+            </a>
+        </div>
+    @endif
+
     <!-- Product Information Vue Component -->
     <v-product>
         <x-shop::shimmer.products.view />

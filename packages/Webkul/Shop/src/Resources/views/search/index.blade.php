@@ -23,6 +23,10 @@
     </x-slot>
 
     <div class="container px-15 max-lg:px-8 max-sm:px-4">
+        @if ((core()->getConfigData('general.general.breadcrumbs.shop')))
+            <x-shop::breadcrumbs name="search" />
+        @endif
+
         @if (request()->has('image-search'))
             @include('shop::search.images.results')
         @endif

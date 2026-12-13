@@ -25,6 +25,33 @@ class CategoryTiles
     }
 
     /**
+     * Path of categories for a product: from the top down to its deepest active category (the root is left out).
+     * A product in several categories uses the most specific one; the lowest id breaks a tie.
+     *
+     * @return array<int, array{name: string, slug: string}>
+     */
+    public static function productChain(int $productId): array
+    {
+        $id = DB::table('product_categories as pc')
+            ->join('categories as c', 'c.id', '=', 'pc.category_id')
+            ->where('pc.product_id', $productId)
+            ->where('c.status', 1)
+            ->whereNotNull('c.parent_id')
+            ->where('c.parent_id', '!=', 0)
+            ->orderByRaw('(c._rgt - c._lft) asc')
+            ->orderBy('c.id')
+            ->value('c.id');
+
+        $category = $id ? Category::find($id) : null;
+
+        if (! $category) {
+            return [];
+        }
+
+        return array_merge(static::trail($category), [['name' => $category->name, 'slug' => $category->slug]]);
+    }
+
+    /**
      * Active direct subcategories with a picture of one of their products.
      */
     public static function children(Category $category): array

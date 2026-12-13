@@ -94,7 +94,25 @@ Breadcrumbs::for('compare', function (BreadcrumbTrail $trail) {
 // Home > Product
 Breadcrumbs::for('product', function (BreadcrumbTrail $trail, $entity) {
     $trail->parent('home');
+
+    // Home > Category > Subcategory > Product: every step is a link, so the buyer can go back one level.
+    foreach (\App\Support\CategoryTiles::productChain((int) $entity->id) as $step) {
+        $trail->push($step['name'], route('shop.product_or_category.index', $step['slug']));
+    }
+
     $trail->push($entity->name ?? '', route('shop.product_or_category.index', $entity->url_key));
+});
+
+// Home > Search
+Breadcrumbs::for('search', function (BreadcrumbTrail $trail) {
+    $trail->parent('home');
+    $trail->push(trans('shop::app.search.results'), route('shop.search.index'));
+});
+
+// Home > Page
+Breadcrumbs::for('cms-page', function (BreadcrumbTrail $trail, $entity) {
+    $trail->parent('home');
+    $trail->push($entity->page_title ?? $entity->meta_title ?? '', url()->current());
 });
 
 // Home > RMA
