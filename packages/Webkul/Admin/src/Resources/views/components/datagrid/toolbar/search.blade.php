@@ -39,11 +39,18 @@
                                 :class="getSearchedValues('all')?.length ? 'border-blue-600' : ''"
                                 placeholder="@lang('admin::app.components.datagrid.toolbar.search.title')"
                                 autocomplete="off"
+                                ref="searchInput"
                                 @keyup.enter="search"
+                                @input="clearIfEmpty"
                             >
 
-                            <div class="icon-search pointer-events-none absolute top-2 flex items-center text-2xl ltr:right-2.5 rtl:left-2.5">
-                            </div>
+                            <button
+                                type="button"
+                                class="icon-search absolute top-2 flex cursor-pointer items-center text-2xl transition-all hover:opacity-70 ltr:right-2.5 rtl:left-2.5"
+                                aria-label="@lang('admin::app.components.datagrid.toolbar.search.title')"
+                                @click="runSearch"
+                            >
+                            </button>
                         </div>
                     </div>
 
@@ -111,6 +118,27 @@
                     }
 
                     this.$emit('search', this.filters);
+                },
+
+                /**
+                 * Run the search with the text currently typed in the input.
+                 *
+                 * @returns {void}
+                 */
+                runSearch() {
+                    this.search({ target: this.$refs.searchInput });
+                },
+
+                /**
+                 * Reset the list as soon as the input is emptied.
+                 *
+                 * @param {Event} $event
+                 * @returns {void}
+                 */
+                clearIfEmpty($event) {
+                    if (! $event.target.value) {
+                        this.search($event);
+                    }
                 },
 
                 /**

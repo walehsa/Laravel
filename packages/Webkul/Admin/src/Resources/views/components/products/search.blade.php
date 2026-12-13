@@ -33,6 +33,7 @@
                             placeholder="Search by name"
                             v-model.lazy="searchTerm"
                             v-debounce="500"
+                            @keyup.enter="search"
                         />
 
                         <template v-if="isSearching">
@@ -43,7 +44,13 @@
                         </template>
 
                         <template v-else>
-                            <span class="icon-search pointer-events-none absolute top-1.5 flex items-center text-2xl ltr:right-3 rtl:left-3"></span>
+                            <button
+                                type="button"
+                                class="icon-search absolute top-1.5 flex cursor-pointer items-center text-2xl transition-all hover:opacity-70 ltr:right-3 rtl:left-3"
+                                aria-label="Search"
+                                @click="search"
+                            >
+                            </button>
                         </template>
                     </div>
                 </div>
