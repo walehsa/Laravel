@@ -47,6 +47,8 @@ class AppServiceProvider extends ServiceProvider
 
         $this->app->register(BlogServiceProvider::class);
 
+        $this->app->register(WayForPayServiceProvider::class);
+
         $this->registerProductPageExtras();
 
         $this->registerProductTranslations();
