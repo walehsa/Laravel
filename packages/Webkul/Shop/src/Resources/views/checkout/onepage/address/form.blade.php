@@ -116,8 +116,27 @@
                 {!! view_render_event('bagisto.shop.checkout.onepage.address.form.vat_id.after') !!}
             </template>
 
+            <!-- Delivery kind -->
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 12px">
+                <label
+                    :style="'cursor:pointer;border:2px solid ' + (mode === 'np' ? '#0ea5e9' : '#d4d4d8') + ';background:' + (mode === 'np' ? '#eff6ff' : '#fff') + ';border-radius:12px;padding:12px 14px;display:flex;gap:8px;align-items:center'"
+                >
+                    <input type="radio" value="np" v-model="mode" @change="onModeChange">
+
+                    <span style="font-weight:600">Нова Пошта<br><span style="font-weight:400;font-size:12px;color:#52525b">відділення або поштомат</span></span>
+                </label>
+
+                <label
+                    :style="'cursor:pointer;border:2px solid ' + (mode === 'address' ? '#0ea5e9' : '#d4d4d8') + ';background:' + (mode === 'address' ? '#eff6ff' : '#fff') + ';border-radius:12px;padding:12px 14px;display:flex;gap:8px;align-items:center'"
+                >
+                    <input type="radio" value="address" v-model="mode" @change="onModeChange">
+
+                    <span style="font-weight:600">Адресна доставка<br><span style="font-weight:400;font-size:12px;color:#52525b">вулиця, область, місто</span></span>
+                </label>
+            </div>
+
             <!-- Nova Poshta picker -->
-            <div style="border:1px solid #bfdbfe;background:#eff6ff;border-radius:12px;padding:14px 16px;margin:16px 0">
+            <div v-show="mode === 'np'" style="border:1px solid #bfdbfe;background:#eff6ff;border-radius:12px;padding:14px 16px;margin:0 0 16px">
                 <p style="font-weight:600;margin:0 0 4px">Нова Пошта: оберіть відділення</p>
 
                 <p style="font-size:13px;color:#52525b;margin:0 0 10px">
@@ -192,8 +211,11 @@
                         </li>
                     </ul>
                 </div>
+
+                <x-shop::form.control-group.error class="mt-2" ::name="controlName + '.address.[0]'" />
             </div>
 
+            <div v-show="mode === 'address'">
             @php
                 $streetLines = \Webkul\Customer\Facades\AddressSettings::streetLines();
 
@@ -202,6 +224,60 @@
                     : trans('shop::app.checkout.onepage.address.street-address');
             @endphp
 
+            <!-- Street, house, apartment -->
+            <div>
+                <div style="display:grid;grid-template-columns:1fr;gap:10px">
+                    <div>
+                        <label class="required" style="display:block;margin-bottom:6px;font-size:16px;color:#52525b">Вулиця</label>
+
+                        <input
+                            type="text"
+                            v-model="addr.street"
+                            placeholder="Вулиця"
+                            autocomplete="street-address"
+                            style="width:100%;border:1px solid #d4d4d8;border-radius:8px;padding:10px 12px;background:#fff"
+                            @input="composeAddress"
+                        >
+                    </div>
+
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+                        <div>
+                            <label class="required" style="display:block;margin-bottom:6px;font-size:16px;color:#52525b">Будинок</label>
+
+                            <input
+                                type="text"
+                                v-model="addr.house"
+                                placeholder="Номер будинку"
+                                style="width:100%;border:1px solid #d4d4d8;border-radius:8px;padding:10px 12px;background:#fff"
+                                @input="composeAddress"
+                            >
+                        </div>
+
+                        <div>
+                            <label style="display:block;margin-bottom:6px;font-size:16px;color:#52525b">Квартира <span style="font-size:12px;color:#71717a">(не обов'язково)</span></label>
+
+                            <input
+                                type="text"
+                                v-model="addr.apartment"
+                                placeholder="Номер квартири"
+                                style="width:100%;border:1px solid #d4d4d8;border-radius:8px;padding:10px 12px;background:#fff"
+                                @input="composeAddress"
+                            >
+                        </div>
+                    </div>
+                </div>
+
+                <p
+                    v-if="mode === 'address' && ! composedAddress()"
+                    style="font-size:13px;color:#71717a;margin:6px 0 12px"
+                >
+                    Вкажіть вулицю та номер будинку.
+                </p>
+
+                <x-shop::form.control-group.error class="mb-2" ::name="controlName + '.address.[0]'" />
+            </div>
+
+            <div v-show="false">
             <!-- Street Address -->
             <x-shop::form.control-group>
                 <x-shop::form.control-group.label class="required mt-0!" ::for="controlName + '_address_0'">
@@ -240,6 +316,8 @@
                     />
                 @endfor
             </x-shop::form.control-group>
+
+            </div>
 
             {!! view_render_event('bagisto.shop.checkout.onepage.address.form.address.after') !!}
 
@@ -372,6 +450,7 @@
 
                 {!! view_render_event('bagisto.shop.checkout.onepage.address.form.postcode.after') !!}
             </div>
+            </div>
 
             <!-- Phone Number -->
             <x-shop::form.control-group>
@@ -430,6 +509,10 @@
                     selectedCountry: this.address.country,
 
                     selectedState: this.address.state,
+
+                    addr: { street: this.address.address?.[0] && ! /^(Відділення|Поштомат)\s+\d+/.test(this.address.address[0]) ? this.address.address[0] : '', house: '', apartment: '' },
+
+                    mode: this.address.address?.[0] && ! /^(Відділення|Поштомат)\s+\d+/.test(this.address.address[0]) ? 'address' : 'np',
 
                     countries: [],
 
@@ -491,6 +574,40 @@
                     input.dispatchEvent(new Event('input', { bubbles: true }));
 
                     input.dispatchEvent(new Event('change', { bubbles: true }));
+                },
+
+                composedAddress() {
+                    const street = this.addr.street.trim();
+
+                    const house = this.addr.house.trim();
+
+                    if (! street || ! house) {
+                        return '';
+                    }
+
+                    const apartment = this.addr.apartment.trim();
+
+                    return (street + ', буд. ' + house + (apartment ? ', кв. ' + apartment : '')).substring(0, 120);
+                },
+
+                composeAddress() {
+                    this.setField('address_0', this.composedAddress());
+                },
+
+                onModeChange() {
+                    this.addr = { street: '', house: '', apartment: '' };
+
+                    this.np.cityQuery = '';
+
+                    this.np.cities = [];
+
+                    this.np.city = null;
+
+                    this.np.warehouseQuery = '';
+
+                    this.np.warehouses = [];
+
+                    ['address_0', 'city', 'postcode'].forEach(key => this.setField(key, ''));
                 },
 
                 onCityInput() {

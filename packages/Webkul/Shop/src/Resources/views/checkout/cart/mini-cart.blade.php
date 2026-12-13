@@ -337,16 +337,12 @@
                                 href="{{ route('shop.checkout.onepage.index') }}"
                                 class="mx-auto block w-full cursor-pointer rounded-2xl bg-navyBlue px-11 py-4 text-center text-base font-medium text-white max-md:rounded-lg max-md:px-5 max-md:py-2"
                             >
-                                @lang('shop::app.checkout.cart.mini-cart.continue-to-checkout')
+                                {{ app()->getLocale() === 'ru' ? 'Оформить заказ' : 'Оформити замовлення' }}
                             </a>
 
                             {!! view_render_event('bagisto.shop.checkout.mini-cart.continue_to_checkout.after') !!}
 
-                            <div class="block cursor-pointer text-center text-base font-medium max-md:py-1.5">
-                                <a href="{{ route('shop.checkout.cart.index') }}">
-                                    @lang('shop::app.checkout.cart.mini-cart.view-cart')
-                                </a>
-                            </div>
+
                         </div>
 
                         {!! view_render_event('bagisto.shop.checkout.mini-cart.action.after') !!}
