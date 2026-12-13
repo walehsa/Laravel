@@ -73,7 +73,7 @@ return [
         ],
 
         'account' => [
-            'home' => 'Главная',
+            'home' => 'Головна',
 
             'profile' => [
                 'index' => [
