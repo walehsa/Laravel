@@ -319,6 +319,14 @@
                             <p class="text-gray-600 dark:text-gray-300">
                                 @lang('admin::app.sales.shipments.view.tracking-number')
                             </p>
+
+                            <div
+                                data-np-ttn="{{ $shipment->track_number }}"
+                                class="pt-2 text-sm"
+                                v-pre
+                            ></div>
+
+                            @include('shop-extras.np-status')
                         @endif
                     </div>
                 </x-slot>

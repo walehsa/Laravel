@@ -12,6 +12,7 @@
         [url('page/delivery-and-payment'), 'Доставка та оплата'],
         [url('page/return-policy'), 'Обмін та повернення'],
         [route('shop.blog.index'), 'Блог'],
+        [route('shop.tracking.index'), 'Відстеження посилки'],
         [route('shop.home.contact_us'), 'Контактна інформація'],
         [url('page/terms-of-use'), 'Угода користувача'],
     ];

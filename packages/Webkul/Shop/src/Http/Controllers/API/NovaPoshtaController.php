@@ -30,6 +30,24 @@ class NovaPoshtaController extends APIController
     }
 
     /**
+     * Tell where a parcel is, by its 14-digit waybill number.
+     */
+    public function track(Request $request): JsonResponse
+    {
+        $request->validate([
+            'ttn' => ['required', 'regex:/^\d{14}$/'],
+        ]);
+
+        $status = $this->novaPoshtaApi->trackDocument($request->input('ttn'));
+
+        if (! $status) {
+            return new JsonResponse(['message' => 'Не вдалося отримати статус від Нової Пошти. Спробуйте трохи пізніше.'], 503);
+        }
+
+        return new JsonResponse(['data' => $status]);
+    }
+
+    /**
      * Suggest Nova Poshta warehouses and parcel lockers of a city.
      */
     public function warehouses(Request $request): JsonResponse

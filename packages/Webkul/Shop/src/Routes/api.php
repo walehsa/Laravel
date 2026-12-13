@@ -94,6 +94,8 @@ Route::group(['prefix' => 'api'], function () {
         Route::get('cities', 'cities')->name('shop.api.nova_poshta.cities');
 
         Route::get('warehouses', 'warehouses')->name('shop.api.nova_poshta.warehouses');
+
+        Route::get('track', 'track')->name('shop.api.nova_poshta.track');
     });
 
     Route::controller(OnepageController::class)->prefix('checkout/onepage')->group(function () {

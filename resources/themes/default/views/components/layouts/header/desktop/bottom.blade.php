@@ -9,6 +9,7 @@
         [url('page/delivery-and-payment'), __('catalog-menu.delivery')],
         [url('page/return-policy'), __('catalog-menu.returns')],
         [route('shop.blog.index'), 'Блог'],
+        [route('shop.tracking.index'), 'Відстеження посилки'],
     ];
 @endphp
 

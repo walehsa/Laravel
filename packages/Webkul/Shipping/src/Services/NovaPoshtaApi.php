@@ -141,6 +141,42 @@ class NovaPoshtaApi
     }
 
     /**
+     * Ask Nova Poshta where a parcel is, for the waybill number. A failed call is not remembered.
+     *
+     * @return array{number: string, status: string, code: int, delivered: bool, returning: bool, warehouse: string, expected: string, received: string}|null
+     */
+    public function trackDocument(string $number): ?array
+    {
+        return Cache::remember('novaposhta.track.'.$number, now()->addMinutes(10), function () use ($number) {
+            $answer = $this->call('TrackingDocument', 'getStatusDocuments', [
+                'Documents' => [['DocumentNumber' => $number, 'Phone' => '']],
+            ]);
+
+            $document = $answer['data'][0] ?? null;
+
+            if (
+                empty($answer['success'])
+                || ! $document
+            ) {
+                return null;
+            }
+
+            $code = (int) ($document['StatusCode'] ?? 0);
+
+            return [
+                'number' => (string) ($document['Number'] ?? $number),
+                'status' => (string) ($document['Status'] ?? ''),
+                'code' => $code,
+                'delivered' => in_array($code, [9, 10, 11], true),
+                'returning' => in_array($code, [102, 103, 108], true),
+                'warehouse' => trim((string) ($document['WarehouseRecipient'] ?? '')),
+                'expected' => trim((string) ($document['ScheduledDeliveryDate'] ?? '')),
+                'received' => trim((string) ($document['RecipientDateTime'] ?? '')),
+            ];
+        });
+    }
+
+    /**
      * Call the API with the shop's private key and return the full answer.
      */
     public function call(string $model, string $method, array $properties): array

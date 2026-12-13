@@ -1418,6 +1418,13 @@
                                         <span>
                                             {{  $shipment->track_number }}
                                         </span>
+
+                                        <div
+                                            data-np-ttn="{{ $shipment->track_number }}"
+                                            class="mt-1 text-sm"
+                                        ></div>
+
+                                        @include('shop-extras.np-status')
                                     </div>
 
                                     <div class="text-base font-medium">
@@ -1491,6 +1498,11 @@
                                                     {{  $shipment->track_number }}
                                                 </span>
                                             </div>
+
+                                            <div
+                                                data-np-ttn="{{ $shipment->track_number }}"
+                                                class="!block text-xs"
+                                            ></div>
 
                                             @lang('shop::app.customers.account.orders.view.shipments.individual-shipment', ['shipment_id' => $shipment->id])
                                         </div>

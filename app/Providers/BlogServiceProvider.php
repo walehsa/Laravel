@@ -4,7 +4,9 @@ namespace App\Providers;
 
 use App\Http\Controllers\Blog\AdminBlogController;
 use App\Http\Controllers\Blog\ShopBlogController;
+use App\Http\Controllers\CalculatorController;
 use App\Http\Controllers\PackVariantController;
+use App\Http\Controllers\TrackingController;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Webkul\Core\Http\Middleware\NoCacheMiddleware;
@@ -79,8 +81,12 @@ class BlogServiceProvider extends ServiceProvider
             });
 
         Route::middleware(['web', 'shop', PreventRequestsDuringMaintenance::class])
-            ->get('calculator', [\App\Http\Controllers\CalculatorController::class, 'index'])
+            ->get('calculator', [CalculatorController::class, 'index'])
             ->name('shop.calculator.index');
+
+        Route::middleware(['web', 'shop', PreventRequestsDuringMaintenance::class])
+            ->get('tracking', [TrackingController::class, 'index'])
+            ->name('shop.tracking.index');
 
         Route::middleware(['web', 'shop', PreventRequestsDuringMaintenance::class])
             ->controller(ShopBlogController::class)
