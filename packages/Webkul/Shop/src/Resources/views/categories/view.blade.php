@@ -23,6 +23,8 @@
         {{ trim($category->meta_title) != "" ? $category->meta_title : $category->name }}
     </x-slot>
 
+    @include('shop-extras.category-tiles')
+
     {!! view_render_event('bagisto.shop.categories.view.banner_path.before') !!}
 
     <!-- Hero Image -->

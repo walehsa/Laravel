@@ -51,6 +51,10 @@ class AquafamilySync extends Command
             return self::FAILURE;
         }
 
+        $excluded = (array) config('aquafamily.excluded_vendors', []);
+
+        $offers = array_filter($offers, fn ($offer) => ! in_array(mb_strtolower($offer['vendor']), $excluded, true));
+
         $map = config('aquafamily.category_map');
 
         $wanted = array_filter($offers, fn ($offer) => isset($map[$offer['category']]));

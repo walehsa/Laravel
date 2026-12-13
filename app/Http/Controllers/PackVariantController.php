@@ -154,8 +154,12 @@ class PackVariantController extends Controller
             return response()->json(['message' => 'Цей товар не можна додати як різновид.'], 422);
         }
 
-        if (! $this->packLabelOf($productId)) {
-            return response()->json(['message' => 'У цього товару не вказано фасування. Відкрийте його й заповніть «Фасування (вага)» або «Фасування (об\'єм)».'], 422);
+        if (! $this->ensurePack($productId)) {
+            return response()->json(['message' => 'Не вдалося визначити фасування цього товару з назви. Відкрийте його й заповніть «Фасування (вага)» або «Фасування (об\'єм)».'], 422);
+        }
+
+        if (! $this->ensurePack($id)) {
+            return response()->json(['message' => 'У поточного товару не вказано фасування і його не видно з назви. Заповніть «Фасування (вага)» або «Фасування (об\'єм)» у цьому товарі.'], 422);
         }
 
         $groupAttr = DB::table('attributes')->where('code', 'size_group')->value('id');
@@ -465,6 +469,7 @@ class PackVariantController extends Controller
             'thumb' => $images[0]['url'] ?? null,
         ];
     }
+
     /**
      * Store the group code of a product.
      */
@@ -503,6 +508,50 @@ class PackVariantController extends Controller
 
         return $optionId ? $this->label((int) $optionId, 'uk') : null;
     }
+
+    /**
+     * Keep the product's pack size, or fill it in from the size written at the end of its name such as "5 кг" or "1 л".
+     */
+    protected function ensurePack(int $productId): bool
+    {
+        if ($this->packLabelOf($productId)) {
+            return true;
+        }
+
+        $name = (string) DB::table('product_attribute_values')
+            ->where('product_id', $productId)
+            ->where('attribute_id', DB::table('attributes')->where('code', 'name')->value('id'))
+            ->where('locale', 'uk')
+            ->value('text_value');
+
+        if (! preg_match('/(\d+(?:[.,]\d+)?)\s*(кг|л)\b[^\d]*$/u', $name, $match)) {
+            return false;
+        }
+
+        $wanted = str_replace(',', '.', $match[1]).' '.$match[2];
+
+        $code = $match[2] === 'кг' ? 'pack_weight' : 'pack_volume';
+
+        $attribute = DB::table('attributes')->where('code', $code)->value('id');
+
+        $optionId = null;
+
+        foreach (DB::table('attribute_options')->where('attribute_id', $attribute)->orderBy('id')->pluck('admin_name', 'id') as $id => $label) {
+            if (str_replace(',', '.', trim(preg_replace('/\s*\(.*\)$/u', '', $label))) === $wanted) {
+                $optionId = $id;
+
+                break;
+            }
+        }
+
+        if (! $optionId) {
+            return false;
+        }
+        $this->setValue($productId, $attribute, 'integer_value', $optionId);
+
+        return true;
+    }
+
     /**
      * Make sure the source product belongs to a pack group and return the group code.
      */

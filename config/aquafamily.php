@@ -9,6 +9,8 @@ return [
 
     'min_feed_ratio' => 0.8,
 
+    'excluded_vendors' => ['best way', 'bestway'],
+
     'spec_filters' => [
         'spec_flow' => [
             'name' => ['Продуктивність', 'Производительность'],
