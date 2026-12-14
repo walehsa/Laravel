@@ -22,7 +22,7 @@
     <h1 style="font-size:32px;font-weight:700;margin:16px 0 20px;color:#18181b" class="max-md:text-2xl">{{ $category->name }}</h1>
 
     @if ($tiles)
-        <div class="aqb-tiles" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:20px;margin-bottom:24px">
+        <div class="aqb-tiles" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:16px;margin-bottom:24px">
             @foreach ($tiles as $tile)
                 <a href="{{ url($tile['slug']) }}" style="display:block;text-align:center;color:#18181b;text-decoration:none">
                     <div style="background:#f4f4f5;aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:4px">
@@ -31,7 +31,7 @@
                         @endif
                     </div>
 
-                    <div style="margin-top:10px;font-size:15px;line-height:1.3">{{ $tile['name'] }}</div>
+                    <div style="margin-top:8px;font-size:14px;line-height:1.3">{{ $tile['name'] }}</div>
                 </a>
             @endforeach
         </div>
