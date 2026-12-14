@@ -260,9 +260,9 @@
             const inputCss = 'border:1px solid #d4d4d8;border-radius:6px;padding:8px 10px;font-size:14px;width:100%;background:#fff;color:#27272a';
 
             const imagesHtml = (images) => '<div style="display:flex;flex-wrap:wrap;gap:8px">' + images.map((im, i) =>
-                '<div style="position:relative;width:96px;height:96px;border:' + (i === 0 ? '2px solid #0a78a8' : '1px solid #d4d4d8') + ';border-radius:8px;overflow:hidden;background:#fff">' +
-                '<img src="' + esc(im.url) + '" style="width:100%;height:100%;object-fit:contain">' +
-                (i === 0 ? '<span style="position:absolute;left:3px;top:3px;background:#0a78a8;color:#fff;font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px">ГОЛОВНА</span>' : '<span data-aq-img-main="' + im.id + '" title="Зробити головною" style="position:absolute;left:3px;top:3px;background:#fff;border:1px solid #0a78a8;color:#0a78a8;font-size:10px;padding:1px 5px;border-radius:4px;cursor:pointer">головна</span>') +
+                '<div data-aq-img-id="' + im.id + '" draggable="true" title="Перетягніть, щоб змінити порядок" style="position:relative;width:96px;height:96px;cursor:grab;border:' + (i === 0 ? '2px solid #0a78a8' : '1px solid #d4d4d8') + ';border-radius:8px;overflow:hidden;background:#fff">' +
+                '<img src="' + esc(im.url) + '" draggable="false" style="width:100%;height:100%;object-fit:contain;pointer-events:none">' +
+                (i === 0 ? '<span style="position:absolute;left:3px;top:3px;background:#0a78a8;color:#fff;font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px">ГОЛОВНА</span>' : '<span data-aq-img-main="' + im.id + '" title="Зробити головною" style="position:absolute;left:3px;top:3px;background:#fff;border:1px solid #0a78a8;color:#0a78a8;font-size:11px;padding:3px 7px;border-radius:4px;cursor:pointer;z-index:2">головна</span>') +
                 '<span data-aq-img-del="' + im.id + '" title="Видалити фото" style="position:absolute;right:3px;top:3px;background:#fff;border:1px solid #b91c1c;color:#b91c1c;font-size:12px;line-height:14px;padding:0 5px;border-radius:4px;cursor:pointer">×</span></div>').join('') +
                 '<label style="width:96px;height:96px;border:1px dashed #a1a1aa;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:28px;color:#a1a1aa;cursor:pointer">+<input id="aq-dr-file" type="file" accept="image/*" multiple style="display:none"></label></div>';
 
@@ -278,7 +278,7 @@
                 $('aq-dr-body').innerHTML =
                     field('Назва (українська)', '<input id="aq-dr-name-uk" style="' + inputCss + '" value="' + esc(v.name_uk) + '">') +
                     field('Назва (російська)', '<input id="aq-dr-name-ru" style="' + inputCss + '" value="' + esc(v.name_ru) + '">') +
-                    field('Зображення (' + v.images.length + ')', '<div id="aq-dr-images">' + imagesHtml(v.images) + '</div><div style="font-size:12px;color:#71717a;margin-top:4px">Перше фото — головне. Фото зберігаються одразу.</div>') +
+                    field('Зображення (' + v.images.length + ')', '<div id="aq-dr-images">' + imagesHtml(v.images) + '</div><div style="font-size:12px;color:#71717a;margin-top:4px">Перше фото — головне. Перетягуйте фото, щоб змінити порядок, або натисніть «головна». Зміни зберігаються одразу.</div>') +
                     field('Наявність (що бачить покупець)', '<select id="aq-dr-avail" style="' + inputCss + '"><option value="">— за залишками —</option>' + v.availability_options.map((o) => '<option value="' + o.id + '"' + (o.id === v.availability ? ' selected' : '') + '>' + esc(o.label) + '</option>').join('') + '</select>') +
                     field('Залишки, шт.', '<input id="aq-dr-stock" type="number" min="0" style="' + inputCss + ';width:140px" value="' + esc(v.stock) + '">') +
                     '<div style="font-size:13px;font-weight:600;margin-bottom:4px">Габаритні розміри</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px">' +
@@ -318,6 +318,62 @@
                 row.querySelector('[data-f="price"]').textContent = v.price + ' грн';
                 row.querySelector('[data-f="thumb"]').innerHTML = v.thumb ? '<img src="' + esc(v.thumb) + '" alt="" style="max-width:100%;max-height:100%;object-fit:contain">' : '';
             };
+
+            let dragId = null;
+
+            document.addEventListener('dragstart', (e) => {
+                const item = e.target.closest ? e.target.closest('[data-aq-img-id]') : null;
+
+                if (! item) {
+                    return;
+                }
+
+                dragId = item.dataset.aqImgId;
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', dragId);
+            });
+
+            document.addEventListener('dragover', (e) => {
+                if (dragId && e.target.closest('[data-aq-img-id]')) {
+                    e.preventDefault();
+                }
+            });
+
+            document.addEventListener('drop', async (e) => {
+                const target = e.target.closest ? e.target.closest('[data-aq-img-id]') : null;
+
+                if (! dragId || ! target) {
+                    return;
+                }
+
+                e.preventDefault();
+
+                const fromId = dragId;
+
+                dragId = null;
+
+                if (fromId === target.dataset.aqImgId) {
+                    return;
+                }
+
+                const ids = [...document.querySelectorAll('#aq-dr-images [data-aq-img-id]')].map((el) => el.dataset.aqImgId);
+
+                ids.splice(ids.indexOf(fromId), 1);
+                ids.splice(ids.indexOf(target.dataset.aqImgId), 0, fromId);
+
+                try {
+                    const data = await post(box().dataset.urlItem + '/' + variant.id + '/images-order', { order: ids });
+
+                    variant.images = data.images;
+                    $('aq-dr-images').innerHTML = imagesHtml(data.images);
+                    updateRow({ ...variant, thumb: data.images[0] ? data.images[0].url : null, status: $('aq-dr-status').checked, name_uk: $('aq-dr-name-uk').value, price: $('aq-dr-price').value, sku: $('aq-dr-sku').value, stock: $('aq-dr-stock').value, pack_label: $('aq-dr-pack').value ? $('aq-dr-pack').selectedOptions[0].textContent.replace(' (вже є)', '') : '—' });
+                } catch (error) {
+                    $('aq-dr-msg').style.color = '#b91c1c';
+                    $('aq-dr-msg').textContent = error.message;
+                }
+            });
+
+            document.addEventListener('dragend', () => { dragId = null; });
 
             document.addEventListener('click', async (e) => {
                 const t = e.target;

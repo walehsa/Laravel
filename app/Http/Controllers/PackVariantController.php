@@ -364,6 +364,30 @@ class PackVariantController extends Controller
     }
 
     /**
+     * Save the order of the pictures of a variant; the first one becomes the main picture.
+     */
+    public function orderImages(int $id, int $vid): JsonResponse
+    {
+        abort_unless(bouncer()->hasPermission('catalog.products.edit'), 401);
+
+        $this->assertInGroup($id, $vid);
+
+        $order = array_map('intval', (array) request('order', []));
+
+        $existing = DB::table('product_images')->where('product_id', $vid)->orderBy('position')->orderBy('id')->pluck('id')->map(fn ($v) => (int) $v)->all();
+
+        $sorted = array_values(array_unique(array_merge(array_intersect($order, $existing), $existing)));
+
+        foreach ($sorted as $i => $imageId) {
+            DB::table('product_images')->where('id', $imageId)->update(['position' => $i + 1]);
+        }
+
+        ResponseCache::clear();
+
+        return response()->json(['images' => $this->imagesOf($vid)]);
+    }
+
+    /**
      * Save the short title a variant has on the storefront tiles; an empty title removes it.
      */
     public function saveLabel(int $id): JsonResponse
