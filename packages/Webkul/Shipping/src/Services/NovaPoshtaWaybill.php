@@ -50,7 +50,7 @@ class NovaPoshtaWaybill
             'Weight' => (string) max(0.1, (float) ($options['weight'] ?? 1)),
             'ServiceType' => $point['service'],
             'SeatsAmount' => '1',
-            'Description' => $options['description'] ?: 'Товари для басейну',
+            'Description' => ($options['description'] ?? '') ?: 'Товари для басейну',
             'Cost' => (string) max(1, (int) round($order->grand_total)),
             'CitySender' => $point['city'],
             'Sender' => $sender['counterparty'],
