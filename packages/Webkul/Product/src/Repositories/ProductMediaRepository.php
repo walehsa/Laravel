@@ -57,7 +57,7 @@ class ProductMediaRepository extends Repository
         $position = 0;
 
         if (! empty($data[$uploadFileType]['files'])) {
-            foreach ($data[$uploadFileType]['files'] as $indexOrModelId => $file) {
+            foreach ($this->orderByForm($data[$uploadFileType]['files'], $metaData) as $indexOrModelId => $file) {
                 $meta = $metaData[$indexOrModelId] ?? [];
 
                 if ($file instanceof UploadedFile) {
@@ -112,6 +112,23 @@ class ProductMediaRepository extends Repository
 
             $this->delete($indexOrModelId);
         }
+    }
+
+    /**
+     * Put the files in the order they have on the form: uploaded files arrive after the existing ones in the request,
+     * while the meta fields keep the order in which the images were arranged.
+     */
+    protected function orderByForm(array $files, array $metaData): array
+    {
+        $ordered = [];
+
+        foreach (array_keys($metaData) as $key) {
+            if (array_key_exists($key, $files)) {
+                $ordered[$key] = $files[$key];
+            }
+        }
+
+        return $ordered + $files;
     }
 
     /**
