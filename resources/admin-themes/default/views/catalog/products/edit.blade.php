@@ -44,6 +44,21 @@
                         </a>
                     @endif
 
+                    @if (bouncer()->hasPermission('catalog.products.delete'))
+                        <!-- Delete Button -->
+                        <button
+                            type="button"
+                            class="secondary-button text-red-600 dark:text-red-400"
+                            @click="$emitter.emit('open-confirm-modal', {
+                                agree: () => $axios.delete('{{ route('admin.catalog.products.delete', $product->id) }}')
+                                    .then(() => { window.location.href = '{{ route('admin.catalog.products.index') }}'; })
+                                    .catch((error) => $emitter.emit('add-flash', { type: 'error', message: error.response?.data?.message }))
+                            })"
+                        >
+                            @lang('admin::app.catalog.products.index.datagrid.delete')
+                        </button>
+                    @endif
+
                     <!-- Save Button -->
                     <button class="primary-button">
                         @lang('admin::app.catalog.products.edit.save-btn')

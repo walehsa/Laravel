@@ -3,7 +3,9 @@
 namespace App\Providers;
 
 use App\Http\Requests\ProductForm;
+use App\Listeners\ClearPageCache;
 use App\Listeners\ProductFlatCategory;
+use App\Listeners\ProductSyncLinks;
 use App\Listeners\ProductTranslations;
 use App\Listeners\ProductUrlKey;
 use Barryvdh\Debugbar\Facades\Debugbar;
@@ -105,5 +107,17 @@ class AppServiceProvider extends ServiceProvider
         Event::listen('catalog.product.update.after', [ProductFlatCategory::class, 'afterSave']);
 
         Event::listen('catalog.product.create.after', [ProductFlatCategory::class, 'afterSave']);
+
+        Event::listen('catalog.product.delete.after', [ProductSyncLinks::class, 'afterDelete']);
+
+        Event::listen('catalog.category.create.after', [ClearPageCache::class, 'handle']);
+
+        Event::listen('catalog.category.update.after', [ClearPageCache::class, 'handle']);
+
+        Event::listen('catalog.category.delete.after', [ClearPageCache::class, 'handle']);
+
+        Event::listen('catalog.product.update.after', [ClearPageCache::class, 'handle']);
+
+        Event::listen('catalog.product.delete.after', [ClearPageCache::class, 'handle']);
     }
 }
