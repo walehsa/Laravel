@@ -24,7 +24,7 @@
             ->where('f.status', 1)
             ->where('f.visible_individually', 1)
             ->orderBy('f.price')
-            ->get(['f.product_id', 'f.url_key', 'f.price'])
+            ->get(['f.product_id', 'f.url_key', 'f.price', 'f.name'])
             ->map(function ($item) use ($packAttributeIds, $sizeLocale) {
                 $optionId = \Illuminate\Support\Facades\DB::table('product_attribute_values')
                     ->where('product_id', $item->product_id)
@@ -38,17 +38,49 @@
                     ->orderByRaw('locale = ? desc', [$sizeLocale])
                     ->value('label');
 
+                $item->pack = $item->label;
+
                 return $item;
             })
-            ->filter(fn ($item) => filled($item->label))
             ->values();
+
+        $sizeHasPack = $sizeItems->contains(fn ($item) => filled($item->pack));
+
+        $sizeCut = 0;
+
+        if (! $sizeHasPack && $sizeItems->count() > 1) {
+            $sizeWords = $sizeItems->map(fn ($item) => preg_split('/\s+/u', trim((string) $item->name)));
+
+            $sizeShortest = $sizeWords->map(fn ($words) => count($words))->min();
+
+            while (
+                $sizeCut < $sizeShortest - 1
+                && $sizeWords->pluck($sizeCut)->unique()->count() === 1
+            ) {
+                $sizeCut++;
+            }
+        }
+
+        $sizeItems = $sizeItems->map(function ($item) use ($sizeHasPack, $sizeCut) {
+            $short = $sizeCut > 0
+                ? implode(' ', array_slice(preg_split('/\s+/u', trim((string) $item->name)), $sizeCut))
+                : (string) $item->name;
+
+            $item->label = filled($item->pack) ? $item->pack : \Illuminate\Support\Str::limit($short, 40);
+
+            return $item;
+        })->filter(fn ($item) => filled($item->label))->values();
     }
 @endphp
 
 @if ($sizeItems->count() > 1)
     <div style="margin:20px 0 4px">
         <p style="margin-bottom:8px;font-size:15px;font-weight:600">
-            {{ $sizeLocale === 'ru' ? 'Фасовка' : 'Фасування' }}
+            @if ($sizeHasPack)
+                {{ $sizeLocale === 'ru' ? 'Фасовка' : 'Фасування' }}
+            @else
+                {{ $sizeLocale === 'ru' ? 'Варианты' : 'Варіанти' }}
+            @endif
         </p>
 
         <div style="display:flex;flex-wrap:wrap;gap:8px">

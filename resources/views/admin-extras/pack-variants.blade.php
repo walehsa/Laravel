@@ -78,10 +78,10 @@
     >
         <div class="mb-2.5 flex justify-between gap-5 p-4">
             <div class="flex flex-col gap-2">
-                <p class="text-base font-semibold text-gray-800 dark:text-white">Різновиди (фасування)</p>
+                <p class="text-base font-semibold text-gray-800 dark:text-white">Різновиди</p>
 
                 <p class="text-xs font-medium text-gray-500 dark:text-gray-300">
-                    Інші фасування цього товару. Кожне — окрема картка; на сайті вони перемикаються плитками.
+                    Інші варіанти цього товару (фасування, потужність, модель). Кожен — окрема картка; на сайті вони перемикаються плитками. Фасування вказувати не обов'язково.
                 </p>
             </div>
 
@@ -100,13 +100,13 @@
             </div>
 
             <div style="border:1px solid #e4e4e7;border-radius:8px;padding:12px">
-                <p style="font-weight:600;margin-bottom:6px">Створити нове фасування (копія цього товару)</p>
+                <p style="font-weight:600;margin-bottom:6px">Створити новий різновид (копія цього товару)</p>
 
                 <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end">
                     <div>
-                        <label style="display:block;font-size:12px;color:#71717a">Фасування</label>
+                        <label style="display:block;font-size:12px;color:#71717a">Фасування (необов'язково)</label>
                         <select id="aq-pv-pack" style="{{ $inputStyle }};min-width:150px">
-                            <option value="">— виберіть —</option>
+                            <option value="">— без фасування —</option>
                             @foreach ($optionGroups as $title => $options)
                                 @if ($options)
                                     <optgroup label="{{ $title }}">
@@ -125,7 +125,7 @@
                     </div>
 
                     <div style="flex:1;min-width:200px">
-                        <label style="display:block;font-size:12px;color:#71717a">Назва (можна залишити порожньою)</label>
+                        <label style="display:block;font-size:12px;color:#71717a">Назва (обов'язкова, якщо без фасування)</label>
                         <input id="aq-pv-name" type="text" style="{{ $inputStyle }};width:100%">
                     </div>
 
@@ -267,7 +267,7 @@
 
                 v.options.forEach((o) => { (groups[o.group] = groups[o.group] || []).push(o); });
 
-                const select = '<select id="aq-dr-pack" style="' + inputCss + '">' + Object.keys(groups).map((g) => '<optgroup label="' + g + '">' + groups[g].map((o) => '<option value="' + esc(o.value) + '"' + (o.value === v.pack ? ' selected' : '') + (o.disabled ? ' disabled' : '') + '>' + esc(o.label) + (o.disabled ? ' (вже є)' : '') + '</option>').join('') + '</optgroup>').join('') + '</select>';
+                const select = '<select id="aq-dr-pack" style="' + inputCss + '"><option value=""' + (v.pack ? '' : ' selected') + '>— без фасування —</option>' + Object.keys(groups).map((g) => '<optgroup label="' + g + '">' + groups[g].map((o) => '<option value="' + esc(o.value) + '"' + (o.value === v.pack ? ' selected' : '') + (o.disabled ? ' disabled' : '') + '>' + esc(o.label) + (o.disabled ? ' (вже є)' : '') + '</option>').join('') + '</optgroup>').join('') + '</select>';
 
                 $('aq-dr-body').innerHTML =
                     field('Назва (українська)', '<input id="aq-dr-name-uk" style="' + inputCss + '" value="' + esc(v.name_uk) + '">') +
@@ -344,7 +344,7 @@
 
                         variant.images = data.images;
                         $('aq-dr-images').innerHTML = imagesHtml(data.images);
-                        updateRow({ ...variant, thumb: data.images[0] ? data.images[0].url : null, status: $('aq-dr-status').checked, name_uk: $('aq-dr-name-uk').value, price: $('aq-dr-price').value, sku: $('aq-dr-sku').value, stock: $('aq-dr-stock').value, pack_label: $('aq-dr-pack').selectedOptions[0].textContent.replace(' (вже є)', '') });
+                        updateRow({ ...variant, thumb: data.images[0] ? data.images[0].url : null, status: $('aq-dr-status').checked, name_uk: $('aq-dr-name-uk').value, price: $('aq-dr-price').value, sku: $('aq-dr-sku').value, stock: $('aq-dr-stock').value, pack_label: $('aq-dr-pack').value ? $('aq-dr-pack').selectedOptions[0].textContent.replace(' (вже є)', '') : '—' });
                     } catch (error) {
                         $('aq-dr-msg').style.color = '#b91c1c';
                         $('aq-dr-msg').textContent = error.message;
@@ -419,7 +419,7 @@
                 }
 
                 msg.textContent = 'Фото додано.';
-                updateRow({ ...variant, thumb: variant.images[0] ? variant.images[0].url : null, status: $('aq-dr-status').checked, name_uk: $('aq-dr-name-uk').value, price: $('aq-dr-price').value, sku: $('aq-dr-sku').value, stock: $('aq-dr-stock').value, pack_label: $('aq-dr-pack').selectedOptions[0].textContent.replace(' (вже є)', '') });
+                updateRow({ ...variant, thumb: variant.images[0] ? variant.images[0].url : null, status: $('aq-dr-status').checked, name_uk: $('aq-dr-name-uk').value, price: $('aq-dr-price').value, sku: $('aq-dr-sku').value, stock: $('aq-dr-stock').value, pack_label: $('aq-dr-pack').value ? $('aq-dr-pack').selectedOptions[0].textContent.replace(' (вже є)', '') : '—' });
             });
             let timer = null;
 
@@ -488,8 +488,12 @@
                         const pack = $('aq-pv-pack').value;
                         const price = $('aq-pv-price').value;
 
-                        if (! pack || price === '') {
-                            throw new Error('Виберіть фасування й вкажіть ціну.');
+                        if (price === '') {
+                            throw new Error('Вкажіть ціну.');
+                        }
+
+                        if (! pack && $('aq-pv-name').value.trim() === '') {
+                            throw new Error('Без фасування вкажіть назву нового товару.');
                         }
 
                         const data = await post(box().dataset.urlStore, { pack, price, name: $('aq-pv-name').value });

@@ -33,14 +33,14 @@ class PackVariantController extends Controller
         abort_unless(bouncer()->hasPermission('catalog.products.create'), 401);
 
         $data = request()->validate([
-            'pack' => ['required', 'regex:/^pack_(weight|volume):\d+$/'],
+            'pack' => ['nullable', 'regex:/^pack_(weight|volume):\d+$/'],
             'price' => ['required', 'numeric', 'min:0'],
-            'name' => ['nullable', 'string', 'max:255'],
+            'name' => ['nullable', 'required_without:pack', 'string', 'max:255'],
         ]);
 
-        [$packCode, $optionId] = explode(':', $data['pack']);
+        [$packCode, $optionId] = filled($data['pack'] ?? null) ? explode(':', $data['pack']) : [null, null];
 
-        $optionId = (int) $optionId;
+        $optionId = $optionId === null ? null : (int) $optionId;
 
         $source = DB::table('products')->where('id', $id)->first();
 
@@ -50,7 +50,7 @@ class PackVariantController extends Controller
 
         $attributes = DB::table('attributes')->whereIn('code', [...self::PACK_CODES, 'size_group', 'name', 'url_key', 'price', 'status', 'sku', 'product_number'])->pluck('id', 'code');
 
-        $optionOk = DB::table('attribute_options')->where('id', $optionId)->where('attribute_id', $attributes[$packCode])->exists();
+        $optionOk = $packCode === null || DB::table('attribute_options')->where('id', $optionId)->where('attribute_id', $attributes[$packCode])->exists();
 
         if (! $optionOk) {
             return response()->json(['message' => 'Такого фасування немає в списку.'], 422);
@@ -63,7 +63,7 @@ class PackVariantController extends Controller
             ->where('text_value', $group)
             ->pluck('product_id');
 
-        $taken = DB::table('product_attribute_values')
+        $taken = $packCode !== null && DB::table('product_attribute_values')
             ->whereIn('product_id', $inGroup)
             ->where('attribute_id', $attributes[$packCode])
             ->where('integer_value', $optionId)
@@ -154,13 +154,9 @@ class PackVariantController extends Controller
             return response()->json(['message' => 'Цей товар не можна додати як різновид.'], 422);
         }
 
-        if (! $this->ensurePack($productId)) {
-            return response()->json(['message' => 'Не вдалося визначити фасування цього товару з назви. Відкрийте його й заповніть «Фасування (вага)» або «Фасування (об\'єм)».'], 422);
-        }
+        $this->ensurePack($productId);
 
-        if (! $this->ensurePack($id)) {
-            return response()->json(['message' => 'У поточного товару не вказано фасування і його не видно з назви. Заповніть «Фасування (вага)» або «Фасування (об\'єм)» у цьому товарі.'], 422);
-        }
+        $this->ensurePack($id);
 
         $groupAttr = DB::table('attributes')->where('code', 'size_group')->value('id');
 
@@ -221,7 +217,7 @@ class PackVariantController extends Controller
             'height' => 'nullable|string|max:20',
             'length' => 'nullable|string|max:20',
             'weight' => 'nullable|string|max:20',
-            'pack' => ['required', 'regex:/^pack_(weight|volume):\d+$/'],
+            'pack' => ['nullable', 'regex:/^pack_(weight|volume):\d+$/'],
             'availability' => 'nullable|integer',
         ]);
 
@@ -229,17 +225,17 @@ class PackVariantController extends Controller
             return response()->json(['message' => 'Такий артикул уже є в іншого товару.'], 422);
         }
 
-        [$packCode, $optionId] = explode(':', $data['pack']);
+        [$packCode, $optionId] = filled($data['pack'] ?? null) ? explode(':', $data['pack']) : [null, null];
 
         $attrs = DB::table('attributes')->whereIn('code', ['name', 'price', 'sku', 'status', 'width', 'height', 'length', 'weight', 'pack_weight', 'pack_volume', 'size_group', 'availability'])->pluck('id', 'code');
 
-        if (! DB::table('attribute_options')->where('id', $optionId)->where('attribute_id', $attrs[$packCode])->exists()) {
+        if ($packCode !== null && ! DB::table('attribute_options')->where('id', $optionId)->where('attribute_id', $attrs[$packCode])->exists()) {
             return response()->json(['message' => 'Такого фасування немає в списку.'], 422);
         }
 
         $groupMembers = $this->groupMembers($id);
 
-        $clash = DB::table('product_attribute_values')
+        $clash = $packCode !== null && DB::table('product_attribute_values')
             ->whereIn('product_id', array_diff($groupMembers, [$vid]))
             ->where('attribute_id', $attrs[$packCode])
             ->where('integer_value', (int) $optionId)
@@ -588,12 +584,12 @@ class PackVariantController extends Controller
      * @param  array<string, int>  $attributes
      * @param  array<string, mixed>  $data
      */
-    protected function fillCopy(int $sourceId, int $copyId, $attributes, string $packCode, int $optionId, ?int $oldOption, array $data): void
+    protected function fillCopy(int $sourceId, int $copyId, $attributes, ?string $packCode, ?int $optionId, ?int $oldOption, array $data): void
     {
         foreach (['uk', 'ru'] as $locale) {
             $oldLabel = $oldOption ? $this->label($oldOption, $locale) : null;
 
-            $newLabel = $this->label($optionId, $locale);
+            $newLabel = $optionId ? $this->label($optionId, $locale) : null;
 
             $row = DB::table('product_attribute_values')
                 ->where('product_id', $copyId)
