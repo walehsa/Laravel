@@ -32,6 +32,7 @@
                 'label' => $optionId ? $labelOf($optionId) : '—',
                 'option' => $optionId,
                 'name' => $flat->name ?? '',
+                'custom' => $db::table('variant_labels')->where('product_id', $pid)->value('label'),
                 'price' => $flat->price ?? null,
                 'status' => (bool) ($flat->status ?? false),
                 'sku' => $db::table('products')->where('id', $pid)->value('sku'),
@@ -72,6 +73,7 @@
         data-url-search="{{ route('admin.catalog.products.pack_variant.search', $product->id) }}"
         data-url-link="{{ route('admin.catalog.products.pack_variant.link', $product->id) }}"
         data-url-unlink="{{ route('admin.catalog.products.pack_variant.unlink', $product->id) }}"
+        data-url-label="{{ route('admin.catalog.products.pack_variant.label', $product->id) }}"
         data-url-item="{{ url(config('app.admin_url').'/catalog/products/pack-variant/'.$product->id.'/item') }}"
         data-token="{{ csrf_token() }}"
         v-pre
@@ -143,6 +145,7 @@
                         <th style="padding:8px 12px">Фото</th>
                         <th style="padding:8px 12px">Назва</th>
                         <th style="padding:8px 12px">Фасування</th>
+                        <th style="padding:8px 12px" title="Короткий напис на плитці на сайті, наприклад «0,75 кВт». Якщо порожньо — береться з назви.">Підпис на сайті</th>
                         <th style="padding:8px 12px">Артикул</th>
                         <th style="padding:8px 12px">Залишки</th>
                         <th style="padding:8px 12px">Ціна</th>
@@ -162,6 +165,9 @@
                             </td>
                             <td style="padding:8px 12px;max-width:340px" data-f="name">{{ $m->name }}@unless ($m->status) <span style="color:#b91c1c"> (вимкнено)</span>@endunless</td>
                             <td style="padding:8px 12px;font-weight:600" data-f="label">{{ $m->label }}</td>
+                            <td style="padding:8px 12px">
+                                <input type="text" maxlength="80" data-aq-label="{{ $m->id }}" value="{{ $m->custom }}" placeholder="напр. 0,75 кВт" style="{{ $inputStyle }};width:150px">
+                            </td>
                             <td style="padding:8px 12px" data-f="sku">{{ $m->sku }}</td>
                             <td style="padding:8px 12px" data-f="stock">{{ $m->stock }}</td>
                             <td style="padding:8px 12px;white-space:nowrap" data-f="price">{{ $m->price ? number_format($m->price, 2, '.', '') : '—' }} грн</td>
@@ -444,12 +450,32 @@
                         const data = await call(box().dataset.urlSearch + '?q=' + encodeURIComponent(q));
 
                         out.innerHTML = data.data.length
-                            ? data.data.map((p) => '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #f4f4f5"><span>' + esc(p.name) + ' <span style="color:#71717a">(' + esc(p.sku) + (p.label ? ', ' + esc(p.label) : ', фасування не вказано') + (p.price ? ', ' + esc(p.price) + ' грн' : '') + ')</span></span><span class="secondary-button" data-aq-link="' + p.id + '" style="cursor:pointer;white-space:nowrap">Додати</span></div>').join('')
+                            ? data.data.map((p) => '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #f4f4f5"><span>' + esc(p.name) + ' <span style="color:#71717a">(' + esc(p.sku) + (p.label ? ', ' + esc(p.label) : '') + (p.price ? ', ' + esc(p.price) + ' грн' : '') + ')</span></span><span class="secondary-button" data-aq-link="' + p.id + '" style="cursor:pointer;white-space:nowrap">Додати</span></div>').join('')
                             : '<span style="color:#71717a">Нічого не знайдено</span>';
                     } catch (error) {
                         out.textContent = error.message;
                     }
                 }, 350);
+            });
+
+            document.addEventListener('change', async (e) => {
+                const input = e.target.closest ? e.target.closest('[data-aq-label]') : null;
+
+                if (! input) {
+                    return;
+                }
+
+                try {
+                    await post(box().dataset.urlLabel, { product_id: input.dataset.aqLabel, label: input.value });
+
+                    input.style.borderColor = '#16a34a';
+
+                    say('Підпис збережено.', false);
+                } catch (error) {
+                    input.style.borderColor = '#b91c1c';
+
+                    say(error.message);
+                }
             });
 
             document.addEventListener('click', async (e) => {

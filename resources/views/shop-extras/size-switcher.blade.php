@@ -40,6 +40,8 @@
 
                 $item->pack = $item->label;
 
+                $item->custom = \Illuminate\Support\Facades\DB::table('variant_labels')->where('product_id', $item->product_id)->value('label');
+
                 return $item;
             })
             ->values();
@@ -66,7 +68,9 @@
                 ? implode(' ', array_slice(preg_split('/\s+/u', trim((string) $item->name)), $sizeCut))
                 : (string) $item->name;
 
-            $item->label = filled($item->pack) ? $item->pack : \Illuminate\Support\Str::limit($short, 40);
+            $item->label = filled($item->pack)
+                ? $item->pack
+                : (filled($item->custom) ? $item->custom : \Illuminate\Support\Str::limit($short, 40));
 
             return $item;
         })->filter(fn ($item) => filled($item->label))->values();

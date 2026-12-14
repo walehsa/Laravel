@@ -364,6 +364,36 @@ class PackVariantController extends Controller
     }
 
     /**
+     * Save the short title a variant has on the storefront tiles; an empty title removes it.
+     */
+    public function saveLabel(int $id): JsonResponse
+    {
+        abort_unless(bouncer()->hasPermission('catalog.products.edit'), 401);
+
+        $data = request()->validate([
+            'product_id' => 'required|integer',
+            'label' => 'nullable|string|max:80',
+        ]);
+
+        $this->assertInGroup($id, (int) $data['product_id']);
+
+        $label = trim((string) ($data['label'] ?? ''));
+
+        if ($label === '') {
+            DB::table('variant_labels')->where('product_id', $data['product_id'])->delete();
+        } else {
+            DB::table('variant_labels')->updateOrInsert(
+                ['product_id' => $data['product_id']],
+                ['label' => $label, 'created_at' => now(), 'updated_at' => now()],
+            );
+        }
+
+        ResponseCache::clear();
+
+        return response()->json(['message' => 'Підпис збережено.']);
+    }
+
+    /**
      * Ids of products sharing the pack group of the given product, itself included.
      *
      * @return array<int, int>

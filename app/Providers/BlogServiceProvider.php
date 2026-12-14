@@ -74,6 +74,7 @@ class BlogServiceProvider extends ServiceProvider
                 Route::get('search', 'search')->name('admin.catalog.products.pack_variant.search');
                 Route::post('link', 'link')->name('admin.catalog.products.pack_variant.link');
                 Route::post('unlink', 'unlink')->name('admin.catalog.products.pack_variant.unlink');
+                Route::post('label', 'saveLabel')->name('admin.catalog.products.pack_variant.label');
                 Route::get('item/{vid}', 'show')->name('admin.catalog.products.pack_variant.show');
                 Route::post('item/{vid}', 'update')->name('admin.catalog.products.pack_variant.update');
                 Route::post('item/{vid}/image', 'uploadImage')->name('admin.catalog.products.pack_variant.image');
