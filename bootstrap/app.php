@@ -56,6 +56,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->trustProxies(at: '*');
     })
     ->withSchedule(function (Schedule $schedule) {
+        $schedule->command('feed:merchant')->dailyAt('05:15');
+
         if (config('telegram.enabled')) {
             foreach (config('telegram.post_times') as $time) {
                 $schedule->command('telegram:post --count=1')->dailyAt($time);

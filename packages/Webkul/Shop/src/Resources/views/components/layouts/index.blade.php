@@ -48,7 +48,7 @@
 
         <link
             rel="icon"
-            sizes="16x16"
+            sizes="any"
             href="{{ core()->getCurrentChannel()->favicon_url ?? bagisto_asset('images/favicon.ico') }}"
         />
 

@@ -2,8 +2,10 @@
 @push('meta')
     <meta
         name="description"
-        content="{{ trim($category->meta_description) != "" ? $category->meta_description : \Illuminate\Support\Str::limit(strip_tags($category->description), 120, '') }}"
+        content="{{ \App\Support\ProductSeo::categoryDescription($category) }}"
     />
+
+    <link rel="canonical" href="{{ route('shop.product_or_category.index', $category->slug) }}" />
 
     <meta
         name="keywords"
@@ -20,7 +22,7 @@
 <x-shop::layouts>
     <!-- Page Title -->
     <x-slot:title>
-        {{ trim($category->meta_title) != "" ? $category->meta_title : $category->name }}
+        {{ \App\Support\ProductSeo::categoryTitle($category) }}
     </x-slot>
 
     @include('shop-extras.category-tiles')

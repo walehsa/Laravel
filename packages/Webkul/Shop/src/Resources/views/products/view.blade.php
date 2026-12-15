@@ -13,7 +13,9 @@
 
 <!-- SEO Meta Content -->
 @push('meta')
-    <meta name="description" content="{{ trim($product->meta_description) != "" ? $product->meta_description : \Illuminate\Support\Str::limit(strip_tags($product->description), 120, '') }}"/>
+    <meta name="description" content="{{ \App\Support\ProductSeo::description($product) }}"/>
+
+    <link rel="canonical" href="{{ route('shop.product_or_category.index', $product->url_key) }}"/>
 
     <meta name="keywords" content="{{ $product->meta_keywords }}"/>
 
@@ -27,7 +29,7 @@
 
     <meta name="twitter:card" content="summary_large_image" />
 
-    <meta name="twitter:title" content="{{ $product->name }}" />
+    <meta name="twitter:title" content="{{ \App\Support\ProductSeo::title($product) }}" />
 
     <meta name="twitter:description" content="{!! htmlspecialchars(trim(strip_tags($product->description))) !!}" />
 
@@ -35,9 +37,9 @@
 
     <meta name="twitter:image" content="{{ $productBaseImage['medium_image_url'] }}" />
 
-    <meta property="og:type" content="og:product" />
+    <meta property="og:type" content="product" />
 
-    <meta property="og:title" content="{{ $product->name }}" />
+    <meta property="og:title" content="{{ \App\Support\ProductSeo::title($product) }}" />
 
     <meta property="og:image" content="{{ $productBaseImage['medium_image_url'] }}" />
 
@@ -50,7 +52,7 @@
 <x-shop::layouts>
     <!-- Page Title -->
     <x-slot:title>
-        {{ trim($product->meta_title) != "" ? $product->meta_title : $product->name }}
+        {{ \App\Support\ProductSeo::title($product) }}
     </x-slot>
 
     {!! view_render_event('bagisto.shop.products.view.before', ['product' => $product]) !!}

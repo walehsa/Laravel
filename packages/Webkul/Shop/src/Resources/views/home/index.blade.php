@@ -4,6 +4,8 @@
 
 <!-- SEO Meta Content -->
 @push ('meta')
+    <link rel="canonical" href="{{ url('/') }}" />
+
     <meta
         name="title"
         content="{{ $channel->home_seo['meta_title'] ?? '' }}"

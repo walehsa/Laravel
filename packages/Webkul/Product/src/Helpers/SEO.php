@@ -2,6 +2,7 @@
 
 namespace Webkul\Product\Helpers;
 
+use App\Support\ProductSeo;
 use Illuminate\Support\Facades\Storage;
 use Webkul\Category\Contracts\Category;
 use Webkul\Product\Contracts\Product;
@@ -23,6 +24,10 @@ class SEO
             'description' => htmlspecialchars(trim(strip_tags($product->description))),
             'url' => route('shop.product_or_category.index', $product->url_key),
         ];
+
+        if ($brand = ProductSeo::brand((int) $product->id)) {
+            $data['brand'] = ['@type' => 'Brand', 'name' => $brand];
+        }
 
         if (core()->getConfigData('catalog.rich_snippets.products.show_sku')) {
             $data['sku'] = $product->sku;
@@ -144,9 +149,10 @@ class SEO
     {
         return [
             '@type' => 'Offer',
+            'url' => route('shop.product_or_category.index', $product->url_key),
             'priceCurrency' => core()->getCurrentCurrencyCode(),
-            'price' => $product->getTypeInstance()->getMinimalPrice(),
-            'availability' => 'https://schema.org/InStock',
+            'price' => number_format((float) $product->getTypeInstance()->getMinimalPrice(), 2, '.', ''),
+            'availability' => ProductSeo::schemaAvailability((int) $product->id),
         ];
     }
 
