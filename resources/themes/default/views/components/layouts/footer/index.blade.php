@@ -15,6 +15,7 @@
         [route('shop.tracking.index'), 'Відстеження посилки'],
         [route('shop.home.contact_us'), 'Контактна інформація'],
         [url('page/terms-of-use'), 'Угода користувача'],
+        [url('page/privacy-policy'), 'Політика конфіденційності'],
     ];
 @endphp
 
